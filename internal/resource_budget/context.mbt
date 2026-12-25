@@ -7,7 +7,8 @@ pub struct BudgetContext {
 }
 
 ///|
-pub fn BudgetContext::new(
+#alias(new, pending_deprecated="Use `BudgetContext(...)` instead")
+pub fn BudgetContext::BudgetContext(
   account : Budget,
   retain_resident : (ResidentKind, Int64) -> Result[Unit, BudgetError],
 ) -> BudgetContext {
