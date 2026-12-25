@@ -14,7 +14,7 @@ fn mime_range_parts(count : Int32) -> String {
 ///|
 // Fixture-only ASCII adapter; Unicode wire fixtures below spell actual bytes.
 fn mime_range_ascii_bytes(text : String) -> Bytes {
-  Bytes::makei(text.length(), i => text.code_unit_at(i).to_int().to_byte())
+  Bytes::makei(text.length(), i => text[i].to_int().to_byte())
 }
 
 ///|
@@ -209,12 +209,8 @@ fn mime_range_qp(bytes : Bytes) -> String {
   for index in 0..<bytes.length() {
     let byte = bytes[index]
     out.write_char('=')
-    out.write_char(
-      hex.code_unit_at(byte.to_int() >> 4).to_int().unsafe_to_char(),
-    )
-    out.write_char(
-      hex.code_unit_at(byte.to_int() & 15).to_int().unsafe_to_char(),
-    )
+    out.write_char(hex[byte.to_int() >> 4].to_int().unsafe_to_char())
+    out.write_char(hex[byte.to_int() & 15].to_int().unsafe_to_char())
   }
   out.to_string()
 }

@@ -2,7 +2,7 @@
 // XML variants are ASCII here; separate reader contracts cover real UTF8
 // scalars and arbitrary byte chunk boundaries.
 fn epub_container_public_ascii(text : String) -> Bytes {
-  Bytes::makei(text.length(), i => text.code_unit_at(i).to_int().to_byte())
+  Bytes::makei(text.length(), i => text[i].to_int().to_byte())
 }
 
 ///|

@@ -70,7 +70,7 @@ fn json_number_lexemes(text : String) -> Array[String] {
   let mut in_string = false
   let mut escaped = false
   while index < text.length() {
-    let ch = text.code_unit_at(index).to_int()
+    let ch = text[index].to_int()
     if in_string {
       if escaped {
         escaped = false
@@ -91,7 +91,7 @@ fn json_number_lexemes(text : String) -> Array[String] {
       let start = index
       index += 1
       while index < text.length() {
-        let next = text.code_unit_at(index).to_int()
+        let next = text[index].to_int()
         if (next >= 48 && next <= 57) ||
           next == 46 ||
           next == 101 ||

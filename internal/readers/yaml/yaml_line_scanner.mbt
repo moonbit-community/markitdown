@@ -172,7 +172,7 @@ fn prepare_yaml_line(
     )
   }
   let mut indent = 0
-  while indent < raw.length() && raw.code_unit_at(indent).to_int() == 32 {
+  while indent < raw.length() && raw[indent].to_int() == 32 {
     indent += 1
   }
   let body = raw[indent:]
