@@ -2,7 +2,8 @@
 const MAX_COUNTER : Int64 = 9223372036854775807L
 
 ///|
-pub fn Budget::new(limits : BudgetLimits) -> Budget {
+#alias(new, pending_deprecated="Use `Budget(...)` instead")
+pub fn Budget::Budget(limits : BudgetLimits) -> Budget {
   {
     state: {
       limits,

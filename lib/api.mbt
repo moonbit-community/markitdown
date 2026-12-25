@@ -18,7 +18,8 @@ pub async fn convert(
 
 ///|
 /// Construct an asynchronous destination owned by the caller.
-pub fn OutputSink::new(
+#alias(new, pending_deprecated="Use `OutputSink(...)` instead")
+pub fn OutputSink::OutputSink(
   write : async (String) -> Result[Unit, String],
   finish : async () -> Result[Unit, String],
 ) -> OutputSink {

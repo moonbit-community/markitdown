@@ -10,10 +10,11 @@ pub fn budget_error_message(BudgetError) -> String
 
 // Types and methods
 type Budget
+#alias(new, pending_deprecated)
+pub fn Budget::Budget(BudgetLimits) -> Self
 pub fn Budget::charge(Self, CumulativeKind, Int64) -> Result[Unit, BudgetError]
 pub fn Budget::close(Self) -> Result[Unit, BudgetError]
 pub fn Budget::failure(Self) -> BudgetError?
-pub fn Budget::new(BudgetLimits) -> Self
 pub fn Budget::reserve(Self, ResidentKind, Int64) -> Result[BudgetLease, BudgetError]
 pub fn Budget::snapshot(Self) -> BudgetSnapshot
 pub fn Budget::tighten_resident_limit(Self, ResidentKind, Int64) -> Result[Unit, BudgetError]
@@ -22,7 +23,8 @@ pub struct BudgetContext {
   account : Budget
   retain_resident : (ResidentKind, Int64) -> Result[Unit, BudgetError]
 }
-pub fn BudgetContext::new(Budget, (ResidentKind, Int64) -> Result[Unit, BudgetError]) -> Self
+#alias(new, pending_deprecated)
+pub fn BudgetContext::BudgetContext(Budget, (ResidentKind, Int64) -> Result[Unit, BudgetError]) -> Self
 
 #derive(Eq)
 pub(all) enum BudgetDimension {

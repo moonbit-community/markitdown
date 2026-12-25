@@ -265,7 +265,8 @@ pub struct OutputSink {
   write : async (String) -> Result[Unit, String]
   finish : async () -> Result[Unit, String]
 }
-pub fn OutputSink::new(async (String) -> Result[Unit, String], async () -> Result[Unit, String]) -> Self
+#alias(new, pending_deprecated)
+pub fn OutputSink::OutputSink(async (String) -> Result[Unit, String], async () -> Result[Unit, String]) -> Self
 
 #derive(Eq, @debug.Debug)
 pub struct Provenance {
