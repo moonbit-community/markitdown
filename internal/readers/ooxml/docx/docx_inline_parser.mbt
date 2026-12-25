@@ -1236,7 +1236,7 @@ fn find_docx_any_tag_end(xml : String, start : Int32) -> Int32? {
 fn find_docx_char_from(xml : String, from : Int32, ch : UInt16) -> Int32? {
   let mut i = if from < 0 { 0 } else { from }
   while i < xml.length() {
-    if xml.code_unit_at(i) == ch {
+    if xml[i] == ch {
       return Some(i)
     }
     i += 1
@@ -1255,7 +1255,7 @@ fn docx_string_has_prefix_at(
   }
   let mut i = 0
   while i < prefix.length() {
-    if xml.code_unit_at(start + i) != prefix.code_unit_at(i) {
+    if xml[start + i] != prefix[i] {
       return false
     }
     i += 1
@@ -1283,11 +1283,11 @@ fn is_docx_self_closing_tag(tag : String) -> Bool {
 
 ///|
 fn docx_tag_name_at(xml : String, start : Int32) -> String {
-  if start < 0 || start >= xml.length() || xml.code_unit_at(start) != 60 {
+  if start < 0 || start >= xml.length() || xml[start] != 60 {
     return ""
   }
   let mut i = start + 1
-  if i < xml.length() && xml.code_unit_at(i) == 47 {
+  if i < xml.length() && xml[i] == 47 {
     i += 1
   }
   let name_start = i

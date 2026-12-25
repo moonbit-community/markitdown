@@ -354,21 +354,20 @@ fn json_compact_root_array_events_direct(
   let mut counted_bytes = 0L
   let mut line = 1
   let length = text.length()
-  while index < length &&
-        json_direct_is_space(text.code_unit_at(index).to_int()) {
-    if text.code_unit_at(index).to_int() == 10 {
+  while index < length && json_direct_is_space(text[index].to_int()) {
+    if text[index].to_int() == 10 {
       line += 1
     }
     index += 1
   }
-  if index >= length || text.code_unit_at(index).to_int() != 91 {
+  if index >= length || text[index].to_int() != 91 {
     return Err("large JSON direct lowering requires a root array")
   }
   index += 1
   let mut item_index = 0
   while index < length {
     while index < length {
-      let ch = text.code_unit_at(index).to_int()
+      let ch = text[index].to_int()
       if !json_direct_is_space(ch) {
         break
       }
@@ -377,7 +376,7 @@ fn json_compact_root_array_events_direct(
       }
       index += 1
     }
-    if index < length && text.code_unit_at(index).to_int() == 93 {
+    if index < length && text[index].to_int() == 93 {
       return Ok(events)
     }
     let item_start = index
@@ -422,7 +421,7 @@ fn json_compact_root_array_events_direct(
       source_ref: Some(source_ref),
     })
     item_index += 1
-    if index < length && text.code_unit_at(index).to_int() == 44 {
+    if index < length && text[index].to_int() == 44 {
       index += 1
     }
   }
@@ -466,8 +465,8 @@ priv struct JsonDirectPreviewCursor {
 ///|
 fn JsonDirectPreviewCursor::skip_ws(self : JsonDirectPreviewCursor) -> Unit {
   while self.pos < self.text.length() &&
-        json_direct_is_space(self.text.code_unit_at(self.pos).to_int()) {
-    if self.text.code_unit_at(self.pos).to_int() == 10 {
+        json_direct_is_space(self.text[self.pos].to_int()) {
+    if self.text[self.pos].to_int() == 10 {
       self.line_breaks += 1
     }
     self.pos += 1
@@ -483,7 +482,7 @@ fn JsonDirectPreviewCursor::value_preview(
   if self.pos >= self.text.length() {
     return ""
   }
-  match self.text.code_unit_at(self.pos).to_int() {
+  match self.text[self.pos].to_int() {
     123 => self.object_preview(preview_depth)
     91 => self.array_preview(preview_depth)
     34 => json_clip_preview_text(self.string_value(), 96)
@@ -513,8 +512,7 @@ fn JsonDirectPreviewCursor::object_preview(
   let samples : Array[String] = []
   let limit = json_preview_member_limit(preview_depth)
   let mut count = 0
-  if self.pos < self.text.length() &&
-    self.text.code_unit_at(self.pos).to_int() == 125 {
+  if self.pos < self.text.length() && self.text[self.pos].to_int() == 125 {
     self.pos += 1
     return json_object_summary_text(0, samples)
   }
@@ -537,7 +535,7 @@ fn JsonDirectPreviewCursor::object_preview(
     if self.pos >= self.text.length() {
       break
     }
-    let delimiter = self.text.code_unit_at(self.pos).to_int()
+    let delimiter = self.text[self.pos].to_int()
     self.pos += 1
     if delimiter == 125 {
       break
@@ -556,8 +554,7 @@ fn JsonDirectPreviewCursor::array_preview(
   let samples : Array[String] = []
   let limit = json_preview_sample_limit(preview_depth)
   let mut count = 0
-  if self.pos < self.text.length() &&
-    self.text.code_unit_at(self.pos).to_int() == 93 {
+  if self.pos < self.text.length() && self.text[self.pos].to_int() == 93 {
     self.pos += 1
     return json_array_summary_text(0, samples)
   }
@@ -572,7 +569,7 @@ fn JsonDirectPreviewCursor::array_preview(
     if self.pos >= self.text.length() {
       break
     }
-    let delimiter = self.text.code_unit_at(self.pos).to_int()
+    let delimiter = self.text[self.pos].to_int()
     self.pos += 1
     if delimiter == 93 {
       break
@@ -591,7 +588,7 @@ fn JsonDirectPreviewCursor::string_value(
   let mut escaped = false
   let mut has_escape = false
   while self.pos < self.text.length() {
-    let ch = self.text.code_unit_at(self.pos).to_int()
+    let ch = self.text[self.pos].to_int()
     if escaped {
       escaped = false
     } else if ch == 92 {
@@ -625,7 +622,7 @@ fn JsonDirectPreviewCursor::number_value(
 ) -> String {
   let start = self.pos
   while self.pos < self.text.length() {
-    let ch = self.text.code_unit_at(self.pos).to_int()
+    let ch = self.text[self.pos].to_int()
     if ch == 44 || ch == 93 || ch == 125 || json_direct_is_space(ch) {
       break
     }
@@ -640,7 +637,7 @@ fn JsonDirectPreviewCursor::skip_value(self : JsonDirectPreviewCursor) -> Unit {
   if self.pos >= self.text.length() {
     return
   }
-  let first = self.text.code_unit_at(self.pos).to_int()
+  let first = self.text[self.pos].to_int()
   if first == 34 {
     ignore(self.string_value())
     return
@@ -653,7 +650,7 @@ fn JsonDirectPreviewCursor::skip_value(self : JsonDirectPreviewCursor) -> Unit {
   let mut in_string = false
   let mut escaped = false
   while self.pos < self.text.length() {
-    let ch = self.text.code_unit_at(self.pos).to_int()
+    let ch = self.text[self.pos].to_int()
     if in_string {
       if escaped {
         escaped = false

@@ -244,7 +244,7 @@ fn yaml_scan_text_flags(text : String) -> (Bool, Bool, Bool) {
   let mut index = 0
   let mut at_line_start = true
   while index < text.length() {
-    let unit = text.code_unit_at(index).to_int()
+    let unit = text[index].to_int()
     if unit == 38 || unit == 42 || (unit == 60 && previous_was_angle) {
       may_have_references = true
     }
@@ -252,8 +252,8 @@ fn yaml_scan_text_flags(text : String) -> (Bool, Bool, Bool) {
       may_contain_stream_control = true
     }
     if at_line_start && index + 2 < text.length() {
-      let second = text.code_unit_at(index + 1).to_int()
-      let third = text.code_unit_at(index + 2).to_int()
+      let second = text[index + 1].to_int()
+      let third = text[index + 2].to_int()
       if (unit == 45 && second == 45 && third == 45) ||
         (unit == 46 && second == 46 && third == 46) {
         may_contain_stream_control = true
