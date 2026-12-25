@@ -5,10 +5,11 @@ pub(all) suberror CsvError {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum CsvDelimiter {
   Comma
   Tab
-} derive(Eq)
+}
 
 ///|
 pub extend CsvDelimiter with Eq::{equal, not_equal}
@@ -42,10 +43,11 @@ pub struct CsvDocument {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum CsvErrorKind {
   UnterminatedQuotedField
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend CsvErrorKind with Eq::{equal, not_equal}
@@ -58,18 +60,20 @@ pub struct CsvErrorInfo {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum CsvValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 
 ///|
 pub extend CsvValidationSeverity with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum CsvValidationIssueKind {
   RaggedRow
-} derive(Eq)
+}
 
 ///|
 pub extend CsvValidationIssueKind with Eq::{equal, not_equal}

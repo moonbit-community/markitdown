@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/lib/rag"
 
 import {
@@ -21,6 +21,7 @@ pub fn normalize_rag_options(RagOptions) -> RagOptions
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub(all) enum ChunkKind {
   Text
   Table
@@ -28,7 +29,7 @@ pub(all) enum ChunkKind {
   ImageCaption
   Metadata
   Raw
-} derive(Eq)
+}
 pub fn ChunkKind::equal(Self, Self) -> Bool
 pub fn ChunkKind::not_equal(Self, Self) -> Bool
 

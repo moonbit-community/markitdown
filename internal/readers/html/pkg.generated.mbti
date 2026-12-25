@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/html"
 
 import {
@@ -70,11 +70,12 @@ pub struct HtmlAttribute {
   span : HtmlSourceSpan
 }
 
+#derive(Eq)
 pub(all) enum HtmlAttributeQuoteStyle {
   DoubleQuoted
   SingleQuoted
   Unquoted
-} derive(Eq)
+}
 pub fn HtmlAttributeQuoteStyle::equal(Self, Self) -> Bool
 pub fn HtmlAttributeQuoteStyle::not_equal(Self, Self) -> Bool
 
@@ -92,6 +93,7 @@ pub struct HtmlBlockFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlBlockKind {
   Heading(Int32)
   Paragraph
@@ -108,7 +110,7 @@ pub(all) enum HtmlBlockKind {
   HorizontalRule
   UnknownBlock
   UnsupportedBlock
-} derive(Eq)
+}
 pub fn HtmlBlockKind::equal(Self, Self) -> Bool
 pub fn HtmlBlockKind::not_equal(Self, Self) -> Bool
 
@@ -181,6 +183,7 @@ pub struct HtmlDocumentScopeFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlDocumentScopeSource {
   Body
   Main
@@ -188,7 +191,7 @@ pub(all) enum HtmlDocumentScopeSource {
   DocumentRoot
   Fragment
   Heuristic
-} derive(Eq)
+}
 pub fn HtmlDocumentScopeSource::equal(Self, Self) -> Bool
 pub fn HtmlDocumentScopeSource::not_equal(Self, Self) -> Bool
 
@@ -205,6 +208,7 @@ pub struct HtmlErrorInfo {
   detail : String
 }
 
+#derive(Eq)
 pub(all) enum HtmlErrorKind {
   UnexpectedEOF
   InvalidToken
@@ -213,7 +217,7 @@ pub(all) enum HtmlErrorKind {
   UnterminatedComment
   UnterminatedTag
   Unknown
-} derive(Eq)
+}
 pub fn HtmlErrorKind::equal(Self, Self) -> Bool
 pub fn HtmlErrorKind::not_equal(Self, Self) -> Bool
 
@@ -256,6 +260,7 @@ pub struct HtmlImageFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlImageKind {
   Local
   Remote
@@ -263,7 +268,7 @@ pub(all) enum HtmlImageKind {
   Empty
   Unsafe
   Unknown
-} derive(Eq)
+}
 pub fn HtmlImageKind::equal(Self, Self) -> Bool
 pub fn HtmlImageKind::not_equal(Self, Self) -> Bool
 
@@ -291,6 +296,7 @@ pub struct HtmlInlineFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlInlineKind {
   Text
   Emphasis
@@ -303,7 +309,7 @@ pub(all) enum HtmlInlineKind {
   InlineContainer
   UnsupportedInline
   UnknownInline
-} derive(Eq)
+}
 pub fn HtmlInlineKind::equal(Self, Self) -> Bool
 pub fn HtmlInlineKind::not_equal(Self, Self) -> Bool
 
@@ -352,6 +358,7 @@ pub struct HtmlLinkFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlLinkKind {
   Internal
   External
@@ -361,7 +368,7 @@ pub(all) enum HtmlLinkKind {
   Unsafe
   Empty
   Unknown
-} derive(Eq)
+}
 pub fn HtmlLinkKind::equal(Self, Self) -> Bool
 pub fn HtmlLinkKind::not_equal(Self, Self) -> Bool
 
@@ -402,11 +409,12 @@ pub struct HtmlListItemFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlListKind {
   Ordered
   Unordered
   Unknown
-} derive(Eq)
+}
 pub fn HtmlListKind::equal(Self, Self) -> Bool
 pub fn HtmlListKind::not_equal(Self, Self) -> Bool
 
@@ -417,11 +425,12 @@ pub(all) enum HtmlNode {
   Doctype(HtmlDoctype)
 }
 
+#derive(Eq)
 pub(all) enum HtmlNoiseCandidateConfidence {
   High
   Medium
   Low
-} derive(Eq)
+}
 pub fn HtmlNoiseCandidateConfidence::equal(Self, Self) -> Bool
 pub fn HtmlNoiseCandidateConfidence::not_equal(Self, Self) -> Bool
 
@@ -439,6 +448,7 @@ pub struct HtmlNoiseCandidateFact {
   span : HtmlSourceSpan
 }
 
+#derive(Eq)
 pub(all) enum HtmlNoiseCandidateReason {
   NavLike
   FooterLike
@@ -447,7 +457,7 @@ pub(all) enum HtmlNoiseCandidateReason {
   ScriptStyleTemplate
   RepeatedBoilerplate
   Unknown
-} derive(Eq)
+}
 pub fn HtmlNoiseCandidateReason::equal(Self, Self) -> Bool
 pub fn HtmlNoiseCandidateReason::not_equal(Self, Self) -> Bool
 
@@ -481,13 +491,14 @@ pub struct HtmlNoteFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlNoteKind {
   Footnote
   EndnoteLike
   Reference
   BackReference
   Unknown
-} derive(Eq)
+}
 pub fn HtmlNoteKind::equal(Self, Self) -> Bool
 pub fn HtmlNoteKind::not_equal(Self, Self) -> Bool
 
@@ -508,12 +519,13 @@ pub struct HtmlNoteRefFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlNoteRelationConfidence {
   High
   Medium
   Low
   Broken
-} derive(Eq)
+}
 pub fn HtmlNoteRelationConfidence::equal(Self, Self) -> Bool
 pub fn HtmlNoteRelationConfidence::not_equal(Self, Self) -> Bool
 
@@ -746,6 +758,7 @@ pub struct HtmlSemanticWarning {
   message : String
 }
 
+#derive(Eq)
 pub(all) enum HtmlSemanticWarningKind {
   TextPreviewTruncated
   AttributeSummaryTruncated
@@ -763,7 +776,7 @@ pub(all) enum HtmlSemanticWarningKind {
   MissingNoteTarget
   DuplicateNoteTarget
   MalformedDocumentScope
-} derive(Eq)
+}
 pub fn HtmlSemanticWarningKind::equal(Self, Self) -> Bool
 pub fn HtmlSemanticWarningKind::not_equal(Self, Self) -> Bool
 
@@ -815,11 +828,12 @@ pub struct HtmlTableCellFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlTableCellKind {
   Header
   Data
   Unknown
-} derive(Eq)
+}
 pub fn HtmlTableCellKind::equal(Self, Self) -> Bool
 pub fn HtmlTableCellKind::not_equal(Self, Self) -> Bool
 
@@ -889,12 +903,13 @@ pub struct HtmlTableSectionFact {
   warnings : Array[HtmlSemanticWarning]
 }
 
+#derive(Eq)
 pub(all) enum HtmlTableSectionKind {
   Head
   Body
   Foot
   Unknown
-} derive(Eq)
+}
 pub fn HtmlTableSectionKind::equal(Self, Self) -> Bool
 pub fn HtmlTableSectionKind::not_equal(Self, Self) -> Bool
 
@@ -921,13 +936,14 @@ pub struct HtmlTokenEvent {
   span : HtmlSourceSpan
 }
 
+#derive(Eq)
 pub(all) enum HtmlTokenEventKind {
   StartTag
   EndTag
   Text
   Comment
   Doctype
-} derive(Eq)
+}
 pub fn HtmlTokenEventKind::equal(Self, Self) -> Bool
 pub fn HtmlTokenEventKind::not_equal(Self, Self) -> Bool
 
@@ -960,6 +976,7 @@ pub struct HtmlUnsupportedFact {
   message : String
 }
 
+#derive(Eq)
 pub(all) enum HtmlUnsupportedKind {
   Script
   Style
@@ -990,7 +1007,7 @@ pub(all) enum HtmlUnsupportedKind {
   HugeTable
   MalformedTag
   UnknownUnsupported
-} derive(Eq)
+}
 pub fn HtmlUnsupportedKind::equal(Self, Self) -> Bool
 pub fn HtmlUnsupportedKind::not_equal(Self, Self) -> Bool
 
@@ -1003,6 +1020,7 @@ pub struct HtmlValidationIssue {
   message : String
 }
 
+#derive(Eq)
 pub(all) enum HtmlValidationIssueKind {
   DuplicateAttribute
   UnclosedElement
@@ -1012,7 +1030,7 @@ pub(all) enum HtmlValidationIssueKind {
   ScriptElement
   StyleElement
   EmptyDocument
-} derive(Eq)
+}
 pub fn HtmlValidationIssueKind::equal(Self, Self) -> Bool
 pub fn HtmlValidationIssueKind::not_equal(Self, Self) -> Bool
 
@@ -1023,18 +1041,20 @@ pub struct HtmlValidationReport {
   issues : Array[HtmlValidationIssue]
 }
 
+#derive(Eq)
 pub(all) enum HtmlValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 pub fn HtmlValidationSeverity::equal(Self, Self) -> Bool
 pub fn HtmlValidationSeverity::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum HtmlWarningSeverity {
   Info
   Warning
   Error
-} derive(Eq)
+}
 pub fn HtmlWarningSeverity::equal(Self, Self) -> Bool
 pub fn HtmlWarningSeverity::not_equal(Self, Self) -> Bool
 

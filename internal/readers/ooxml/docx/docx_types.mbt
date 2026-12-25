@@ -6,18 +6,20 @@ pub(all) suberror DocxError {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum DocxSourceBlockKind {
   Paragraph
   Table
   ContentControl
   Structural
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend DocxSourceBlockKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxSourceWarningKind {
   MissingMainDocument
   MalformedDocumentXml
@@ -40,12 +42,13 @@ pub(all) enum DocxSourceWarningKind {
   UnresolvedFootnoteRef
   UnresolvedEndnoteRef
   UnresolvedCommentRef
-} derive(Eq)
+}
 
 ///|
 pub extend DocxSourceWarningKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxWarningKind {
   MissingMainDocument
   MalformedDocumentXml
@@ -68,16 +71,17 @@ pub(all) enum DocxWarningKind {
   UnresolvedFootnoteRef
   UnresolvedEndnoteRef
   UnresolvedCommentRef
-} derive(Eq)
+}
 
 ///|
 pub extend DocxWarningKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxWarningSeverity {
   Warning
   Error
-} derive(Eq)
+}
 
 ///|
 pub extend DocxWarningSeverity with Eq::{equal, not_equal}
@@ -135,10 +139,11 @@ pub struct DocxDocumentMetadata {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum DocxTargetMode {
   Internal
   External
-} derive(Eq)
+}
 
 ///|
 pub extend DocxTargetMode with Eq::{equal, not_equal}
@@ -200,44 +205,49 @@ pub struct DocxSourceNumbering {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum DocxBookmarkKind {
   Start
   End
-} derive(Eq)
+}
 
 ///|
 pub extend DocxBookmarkKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxNoteKind {
   Footnote
   Endnote
-} derive(Eq)
+}
 
 ///|
 pub extend DocxNoteKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxPartBodyKind {
   Header
   Footer
   Textbox
-} derive(Eq)
+}
 
 ///|
 pub extend DocxPartBodyKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxPartDiscoverySource {
   Relationship
   ContentType
   ConventionalPath
-} derive(Eq)
+}
 
 ///|
 pub extend DocxPartDiscoverySource with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxDiscoveredPartKind {
   MainDocument
   Footnotes
@@ -249,7 +259,7 @@ pub(all) enum DocxDiscoveredPartKind {
   Styles
   Media
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend DocxDiscoveredPartKind with Eq::{equal, not_equal}
@@ -271,6 +281,7 @@ pub struct DocxPartGraph {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum DocxStructuralKind {
   SectionProperties
   BookmarkBoundary
@@ -280,31 +291,34 @@ pub(all) enum DocxStructuralKind {
   MoveRangeBoundary
   LastRenderedPageBreak
   UnknownNonVisible
-} derive(Eq)
+}
 
 ///|
 pub extend DocxStructuralKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxMediaRelationshipKind {
   Embed
   Link
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend DocxMediaRelationshipKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxMediaContainerKind {
   Drawing
   Pict
-} derive(Eq)
+}
 
 ///|
 pub extend DocxMediaContainerKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxBreakKind {
   Line
   Page
@@ -312,16 +326,17 @@ pub(all) enum DocxBreakKind {
   TextWrapping
   CarriageReturn
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend DocxBreakKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum DocxHyphenKind {
   Soft
   NoBreak
-} derive(Eq)
+}
 
 ///|
 pub extend DocxHyphenKind with Eq::{equal, not_equal}

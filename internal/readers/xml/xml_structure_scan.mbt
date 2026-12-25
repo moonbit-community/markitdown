@@ -1,8 +1,9 @@
 ///|
+#derive(Eq)
 pub(all) enum XmlStructureScanStatus {
   Success
   ParseFailed
-} derive(Eq)
+}
 
 ///|
 pub extend XmlStructureScanStatus with Eq::{equal, not_equal}

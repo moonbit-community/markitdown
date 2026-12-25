@@ -266,6 +266,7 @@ priv enum RouteProbeArtifact {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum ConvertError {
   UnsupportedCapability(String)
   DetectFailed(String)
@@ -273,7 +274,7 @@ pub(all) enum ConvertError {
   RenderFailed(String)
   OutputAssetFailure(String)
   ResourceLimitExceeded(kind~ : String, observed~ : Int64, limit~ : Int64)
-} derive(Eq)
+}
 
 ///|
 pub extend ConvertError with Eq::{equal, not_equal}

@@ -84,7 +84,7 @@ fn markdown_leaf_cache_key(
   }
   let attrs = block.attrs.to_array()
   attrs.sort_by(fn(left, right) { left.0.compare(right.0) })
-  let out = StringBuilder(size_hint=block.text.length() + attrs.length() * 20)
+  let out = StringBuilder(capacity=block.text.length() + attrs.length() * 20)
   out.write_string(kind)
   for entry in attrs {
     out.write_char('\u{0000}')
@@ -590,7 +590,7 @@ fn render_markdown_compact_toml_table(block : @core.CoreBlock) -> String {
   let rows = block.children
   let header = rows[0].attrs.get("toml_compact_cells_v1").unwrap_or("")
   let width = header.split("\u{0000}").count()
-  let out = StringBuilder(size_hint=rows.length() * (width * 16 + 4))
+  let out = StringBuilder(capacity=rows.length() * (width * 16 + 4))
   write_markdown_compact_cells(out, header, width)
   out.write_char('\n')
   write_markdown_table_separator(out, width)

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/lib/formats/shared"
 
 import {
@@ -108,10 +108,11 @@ pub fn CsvError::to_string(Self) -> String
 pub impl Show for CsvError
 
 // Types and methods
+#derive(Eq)
 pub(all) enum CsvDelimiter {
   Comma
   Tab
-} derive(Eq)
+}
 pub fn CsvDelimiter::equal(Self, Self) -> Bool
 pub fn CsvDelimiter::not_equal(Self, Self) -> Bool
 
@@ -127,10 +128,11 @@ pub struct CsvErrorInfo {
   detail : String
 }
 
+#derive(Eq)
 pub(all) enum CsvErrorKind {
   UnterminatedQuotedField
   Unknown
-} derive(Eq)
+}
 pub fn CsvErrorKind::equal(Self, Self) -> Bool
 pub fn CsvErrorKind::not_equal(Self, Self) -> Bool
 
@@ -172,9 +174,10 @@ pub struct CsvValidationIssue {
   message : String
 }
 
+#derive(Eq)
 pub(all) enum CsvValidationIssueKind {
   RaggedRow
-} derive(Eq)
+}
 pub fn CsvValidationIssueKind::equal(Self, Self) -> Bool
 pub fn CsvValidationIssueKind::not_equal(Self, Self) -> Bool
 
@@ -187,10 +190,11 @@ pub struct CsvValidationReport {
   issues : Array[CsvValidationIssue]
 }
 
+#derive(Eq)
 pub(all) enum CsvValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 pub fn CsvValidationSeverity::equal(Self, Self) -> Bool
 pub fn CsvValidationSeverity::not_equal(Self, Self) -> Bool
 

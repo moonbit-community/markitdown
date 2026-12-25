@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/ooxml/docx"
 
 import {
@@ -72,10 +72,11 @@ pub struct DocxBookmark {
   source_key : DocxSourceKey
 }
 
+#derive(Eq)
 pub(all) enum DocxBookmarkKind {
   Start
   End
-} derive(Eq)
+}
 pub fn DocxBookmarkKind::equal(Self, Self) -> Bool
 pub fn DocxBookmarkKind::not_equal(Self, Self) -> Bool
 
@@ -85,6 +86,7 @@ pub struct DocxBreak {
   source_key : DocxSourceKey
 }
 
+#derive(Eq)
 pub(all) enum DocxBreakKind {
   Line
   Page
@@ -92,7 +94,7 @@ pub(all) enum DocxBreakKind {
   TextWrapping
   CarriageReturn
   Unknown
-} derive(Eq)
+}
 pub fn DocxBreakKind::equal(Self, Self) -> Bool
 pub fn DocxBreakKind::not_equal(Self, Self) -> Bool
 
@@ -140,6 +142,7 @@ pub struct DocxDiscoveredPart {
   content_type : String?
 }
 
+#derive(Eq)
 pub(all) enum DocxDiscoveredPartKind {
   MainDocument
   Footnotes
@@ -151,7 +154,7 @@ pub(all) enum DocxDiscoveredPartKind {
   Styles
   Media
   Unknown
-} derive(Eq)
+}
 pub fn DocxDiscoveredPartKind::equal(Self, Self) -> Bool
 pub fn DocxDiscoveredPartKind::not_equal(Self, Self) -> Bool
 
@@ -214,10 +217,11 @@ pub struct DocxHyphen {
   source_key : DocxSourceKey
 }
 
+#derive(Eq)
 pub(all) enum DocxHyphenKind {
   Soft
   NoBreak
-} derive(Eq)
+}
 pub fn DocxHyphenKind::equal(Self, Self) -> Bool
 pub fn DocxHyphenKind::not_equal(Self, Self) -> Bool
 
@@ -254,10 +258,11 @@ pub struct DocxMath {
   source_key : DocxSourceKey
 }
 
+#derive(Eq)
 pub(all) enum DocxMediaContainerKind {
   Drawing
   Pict
-} derive(Eq)
+}
 pub fn DocxMediaContainerKind::equal(Self, Self) -> Bool
 pub fn DocxMediaContainerKind::not_equal(Self, Self) -> Bool
 
@@ -276,11 +281,12 @@ pub struct DocxMediaRef {
   source_key : DocxSourceKey
 }
 
+#derive(Eq)
 pub(all) enum DocxMediaRelationshipKind {
   Embed
   Link
   Unknown
-} derive(Eq)
+}
 pub fn DocxMediaRelationshipKind::equal(Self, Self) -> Bool
 pub fn DocxMediaRelationshipKind::not_equal(Self, Self) -> Bool
 
@@ -292,10 +298,11 @@ pub struct DocxNote {
   source_key : DocxSourceKey
 }
 
+#derive(Eq)
 pub(all) enum DocxNoteKind {
   Footnote
   Endnote
-} derive(Eq)
+}
 pub fn DocxNoteKind::equal(Self, Self) -> Bool
 pub fn DocxNoteKind::not_equal(Self, Self) -> Bool
 
@@ -353,19 +360,21 @@ pub struct DocxPartBody {
   source_key : DocxSourceKey
 }
 
+#derive(Eq)
 pub(all) enum DocxPartBodyKind {
   Header
   Footer
   Textbox
-} derive(Eq)
+}
 pub fn DocxPartBodyKind::equal(Self, Self) -> Bool
 pub fn DocxPartBodyKind::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum DocxPartDiscoverySource {
   Relationship
   ContentType
   ConventionalPath
-} derive(Eq)
+}
 pub fn DocxPartDiscoverySource::equal(Self, Self) -> Bool
 pub fn DocxPartDiscoverySource::not_equal(Self, Self) -> Bool
 
@@ -416,13 +425,14 @@ pub struct DocxSourceBlock {
   raw_tag : String?
 }
 
+#derive(Eq)
 pub(all) enum DocxSourceBlockKind {
   Paragraph
   Table
   ContentControl
   Structural
   Unknown
-} derive(Eq)
+}
 pub fn DocxSourceBlockKind::equal(Self, Self) -> Bool
 pub fn DocxSourceBlockKind::not_equal(Self, Self) -> Bool
 
@@ -734,6 +744,7 @@ pub struct DocxSourceWarning {
   source_key : DocxSourceKey?
 }
 
+#derive(Eq)
 pub(all) enum DocxSourceWarningKind {
   MissingMainDocument
   MalformedDocumentXml
@@ -756,10 +767,11 @@ pub(all) enum DocxSourceWarningKind {
   UnresolvedFootnoteRef
   UnresolvedEndnoteRef
   UnresolvedCommentRef
-} derive(Eq)
+}
 pub fn DocxSourceWarningKind::equal(Self, Self) -> Bool
 pub fn DocxSourceWarningKind::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum DocxStructuralKind {
   SectionProperties
   BookmarkBoundary
@@ -769,7 +781,7 @@ pub(all) enum DocxStructuralKind {
   MoveRangeBoundary
   LastRenderedPageBreak
   UnknownNonVisible
-} derive(Eq)
+}
 pub fn DocxStructuralKind::equal(Self, Self) -> Bool
 pub fn DocxStructuralKind::not_equal(Self, Self) -> Bool
 
@@ -832,10 +844,11 @@ pub struct DocxTableRow {
   source_key : DocxSourceKey
 }
 
+#derive(Eq)
 pub(all) enum DocxTargetMode {
   Internal
   External
-} derive(Eq)
+}
 pub fn DocxTargetMode::equal(Self, Self) -> Bool
 pub fn DocxTargetMode::not_equal(Self, Self) -> Bool
 
@@ -881,6 +894,7 @@ pub struct DocxWarning {
   source_key : DocxSourceKey?
 }
 
+#derive(Eq)
 pub(all) enum DocxWarningKind {
   MissingMainDocument
   MalformedDocumentXml
@@ -903,14 +917,15 @@ pub(all) enum DocxWarningKind {
   UnresolvedFootnoteRef
   UnresolvedEndnoteRef
   UnresolvedCommentRef
-} derive(Eq)
+}
 pub fn DocxWarningKind::equal(Self, Self) -> Bool
 pub fn DocxWarningKind::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum DocxWarningSeverity {
   Warning
   Error
-} derive(Eq)
+}
 pub fn DocxWarningSeverity::equal(Self, Self) -> Bool
 pub fn DocxWarningSeverity::not_equal(Self, Self) -> Bool
 

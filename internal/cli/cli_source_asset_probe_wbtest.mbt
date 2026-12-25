@@ -9,7 +9,9 @@ async test "SourcePath only missing ENOENT may become a placeholder; notdir loop
   @asset_fs.mkdir(root + "/denied")
   @asset_fs.write_file(root + "/denied/asset.png", b"secret")
   @asset_fs.chmod(root + "/denied", 0o000)
-  defer @asset_fs.chmod(root + "/denied", 0o700)
+  defer @async.protect_from_cancel(() => {
+    @asset_fs.chmod(root + "/denied", 0o700)
+  })
   for relative in ["not-a-directory/asset.png", "loop.png", "denied/asset.png"] {
     let session = @input.begin_input_session(@input.input_from_text("root"))
     defer @input.end_input_session(session)

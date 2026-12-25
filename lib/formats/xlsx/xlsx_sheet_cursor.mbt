@@ -30,7 +30,7 @@ fn XlsxSheetXmlWindow::consume(
   }
   let next = (end - self.base).to_int()
   if keep {
-    self.output.write_bytes(self.pending[self.head:next])
+    self.output.write_bytesview(self.pending[self.head:next])
   }
   self.head = next
   Ok(())

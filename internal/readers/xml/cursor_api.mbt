@@ -24,7 +24,7 @@ pub fn new_xml_cursor(
         allow_unbound_prefixes,
         input: [],
         input_index: 0,
-        carry: Bytes::new(0),
+        carry: Bytes::make(0, b'\x00'),
         input_lease: None,
         carry_lease,
         need_input: true,
@@ -66,7 +66,7 @@ pub fn new_xml_cursor(
 ///|
 fn XmlCursor::cleanup(self : XmlCursor) -> Unit {
   self.input = []
-  self.carry = Bytes::new(0)
+  self.carry = Bytes::make(0, b'\x00')
   cursor_release(self.input_lease)
   cursor_release(self.carry_lease)
   self.input_lease = None

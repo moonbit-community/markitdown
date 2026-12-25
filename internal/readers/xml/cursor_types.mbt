@@ -2,22 +2,24 @@
 /// Positions refer to the supplied UTF8 representation, before CRLF folding
 /// and entity decoding. All offsets are zero based; lines/columns are one
 /// based Unicode scalar positions. A non-BMP scalar advances utf16 by two.
+#derive(Eq)
 pub struct XmlCursorPosition {
   utf8_byte : Int64
   scalar : Int64
   utf16 : Int64
   line : Int64
   column : Int64
-} derive(Eq)
+}
 
 ///|
 pub extend XmlCursorPosition with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub struct XmlCursorSpan {
   start : XmlCursorPosition
   end : XmlCursorPosition
-} derive(Eq)
+}
 
 ///|
 pub extend XmlCursorSpan with Eq::{equal, not_equal}
@@ -25,11 +27,12 @@ pub extend XmlCursorSpan with Eq::{equal, not_equal}
 ///|
 /// Unbound prefixed names have namespace_uri=None only when the caller
 /// explicitly enabled compatibility; raw still preserves their QName.
+#derive(Eq)
 pub struct XmlCursorName {
   raw : String
   local_name : String
   namespace_uri : String?
-} derive(Eq)
+}
 
 ///|
 pub extend XmlCursorName with Eq::{equal, not_equal}
@@ -73,12 +76,13 @@ pub(all) enum XmlCursorStep {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum XmlCursorLimit {
   Depth
   TokenBytes
   Attributes
   Tokens
-} derive(Eq)
+}
 
 ///|
 pub extend XmlCursorLimit with Eq::{equal, not_equal}
@@ -172,45 +176,45 @@ priv struct XmlCursorFrame {
 /// Pure pull lexer. It owns neither a source nor an asynchronous task. Call
 /// close on early stop. Returned token payloads must be accounted by consumers
 /// if retained past the next next/feed call; the cursor keeps no token queue.
-pub struct XmlCursor {
-  priv limits : XmlCursorLimits
-  priv budget : @budget.BudgetContext?
-  priv allow_unbound_prefixes : Bool
-  priv mut input : Array[Char]
-  priv mut input_index : Int32
-  priv mut carry : Bytes
-  priv mut input_lease : @budget.BudgetLease?
-  priv mut carry_lease : @budget.BudgetLease?
-  priv mut need_input : Bool
-  priv mut final_input : Bool
-  priv mut ended : Bool
-  priv mut closed : Bool
-  priv mut failure : XmlCursorError?
-  priv mut mode : XmlCursorMode
-  priv mut position : XmlCursorPosition
-  priv mut pending_cr : Bool
-  priv mut markup_start : XmlCursorPosition
-  priv markup : XmlCursorBuffer
-  priv text : XmlCursorBuffer
-  priv entity : XmlCursorBuffer
-  priv mut entity_start : XmlCursorPosition?
-  priv mut fragment_start : XmlCursorPosition
-  priv mut text_end : XmlCursorPosition
-  priv mut run_started : Bool
-  priv mut fragment_first : Bool
-  priv mut quote : Char?
-  priv mut bracket_depth : Int32
-  priv mut cdata_brackets : Int32
-  priv stack : Array[XmlCursorFrame]
-  priv namespaces : Map[String, Array[String]]
-  priv returned_leases : Array[@budget.BudgetLease]
-  priv mut root_seen : Bool
-  priv mut bindings : Int64
-  priv mut input_bytes : Int64
-  priv mut tokens : Int64
-  priv mut max_depth : Int64
-  priv mut max_attributes : Int64
-  priv mut max_markup_bytes : Int64
-  priv mut max_fragment_bytes : Int64
-  priv mut max_bindings : Int64
+struct XmlCursor {
+  limits : XmlCursorLimits
+  budget : @budget.BudgetContext?
+  allow_unbound_prefixes : Bool
+  mut input : Array[Char]
+  mut input_index : Int32
+  mut carry : Bytes
+  mut input_lease : @budget.BudgetLease?
+  mut carry_lease : @budget.BudgetLease?
+  mut need_input : Bool
+  mut final_input : Bool
+  mut ended : Bool
+  mut closed : Bool
+  mut failure : XmlCursorError?
+  mut mode : XmlCursorMode
+  mut position : XmlCursorPosition
+  mut pending_cr : Bool
+  mut markup_start : XmlCursorPosition
+  markup : XmlCursorBuffer
+  text : XmlCursorBuffer
+  entity : XmlCursorBuffer
+  mut entity_start : XmlCursorPosition?
+  mut fragment_start : XmlCursorPosition
+  mut text_end : XmlCursorPosition
+  mut run_started : Bool
+  mut fragment_first : Bool
+  mut quote : Char?
+  mut bracket_depth : Int32
+  mut cdata_brackets : Int32
+  stack : Array[XmlCursorFrame]
+  namespaces : Map[String, Array[String]]
+  returned_leases : Array[@budget.BudgetLease]
+  mut root_seen : Bool
+  mut bindings : Int64
+  mut input_bytes : Int64
+  mut tokens : Int64
+  mut max_depth : Int64
+  mut max_attributes : Int64
+  mut max_markup_bytes : Int64
+  mut max_fragment_bytes : Int64
+  mut max_bindings : Int64
 }

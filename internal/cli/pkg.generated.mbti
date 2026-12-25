@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/cli"
 
 import {
@@ -17,15 +17,17 @@ pub async fn run_cli_app(Array[String]) -> Int32
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub(all) enum BatchTaskStatus {
   Success
   Failed
   Skipped
-} derive(Eq)
+}
 pub fn BatchTaskStatus::equal(Self, Self) -> Bool
 pub fn BatchTaskStatus::not_equal(Self, Self) -> Bool
 
-type CliFailureKind derive(Eq)
+#derive(Eq)
+type CliFailureKind
 pub fn CliFailureKind::equal(Self, Self) -> Bool
 pub fn CliFailureKind::not_equal(Self, Self) -> Bool
 

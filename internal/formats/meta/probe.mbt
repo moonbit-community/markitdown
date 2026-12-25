@@ -1,10 +1,11 @@
 ///|
+#derive(Eq)
 pub(all) enum ProbeTemplate {
   Exempt
   StructuredTextProbe
   PackageContainerProbe
   PagedMediaProbe
-} derive(Eq)
+}
 
 ///|
 pub extend ProbeTemplate with Eq::{equal, not_equal}

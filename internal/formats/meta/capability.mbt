@@ -1,10 +1,11 @@
 ///|
+#derive(Eq)
 pub(all) enum CapabilityGroup {
   Core
   Office
   Containers
   PdfText
-} derive(Eq)
+}
 
 ///|
 pub extend CapabilityGroup with Eq::{equal, not_equal}

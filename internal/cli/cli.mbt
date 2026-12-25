@@ -165,14 +165,16 @@ async fn cli_convert_to_atomic_stream_file(
   // it. A failed explicit cleanup is retried once here without reclosing a
   // consumed FILE. Cancellation has no Result to attach an error to: report
   // that cleanup failure explicitly without replacing the cancel channel.
-  defer (if !atomic_writer_cleanup_complete_ffi(writer) ||
-    owner.credit.val is Some(_) {
-    match budgeted_atomic_abort(owner) {
-      Err(message) if !cleanup_reported.val =>
-        if cli_console_enabled.val {
-          @host.write_stderr("error: " + message + "\n")
-        }
-      _ => ()
+  defer @async.protect_from_cancel(() => {
+    if !atomic_writer_cleanup_complete_ffi(writer) ||
+      owner.credit.val is Some(_) {
+      match budgeted_atomic_abort(owner) {
+        Err(message) if !cleanup_reported.val =>
+          if cli_console_enabled.val {
+            @host.write_stderr("error: " + message + "\n")
+          }
+        _ => ()
+      }
     }
   })
   let output = open_cli_atomic_output(owner)

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/lib/product"
 
 import {
@@ -50,6 +50,7 @@ pub fn render_profile_name(RenderProfile) -> String
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub(all) enum AccurateFeature {
   PdfPageAppendix
   PdfWindowedAssembly
@@ -70,7 +71,7 @@ pub(all) enum AccurateFeature {
   OdsCoveredCellSpans
   OdpNotesAppendix
   OdpSlideSummary
-} derive(Eq)
+}
 pub fn AccurateFeature::equal(Self, Self) -> Bool
 pub fn AccurateFeature::not_equal(Self, Self) -> Bool
 
@@ -78,46 +79,52 @@ pub struct AccurateFeatureProfile {
   features : Array[AccurateFeature]
 }
 
+#derive(Eq)
 pub(all) enum ConvertMode {
   Balanced
   Accurate
   Stream
-} derive(Eq)
+}
 pub fn ConvertMode::equal(Self, Self) -> Bool
 pub fn ConvertMode::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum ExecutionProfile {
   Standard
   MediumAdaptive
   LargeAdaptive
-} derive(Eq)
+}
 pub fn ExecutionProfile::equal(Self, Self) -> Bool
 pub fn ExecutionProfile::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum FidelityMode {
   Balanced
   Accurate
-} derive(Eq)
+}
 pub fn FidelityMode::equal(Self, Self) -> Bool
 pub fn FidelityMode::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum LoweringProfile {
   Canonical
   AccurateSemantic
   StreamCanonical
   LargeAdaptive
-} derive(Eq)
+}
 pub fn LoweringProfile::equal(Self, Self) -> Bool
 pub fn LoweringProfile::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum OutputMode {
   Markdown
   Debug
   Rag
-} derive(Eq)
+}
 pub fn OutputMode::equal(Self, Self) -> Bool
 pub fn OutputMode::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum ProbeSignalKind {
   CharCount
   LineCount
@@ -146,7 +153,7 @@ pub(all) enum ProbeSignalKind {
   CommentCount
   ScannedPageCount
   NativeTextPageCount
-} derive(Eq)
+}
 pub fn ProbeSignalKind::equal(Self, Self) -> Bool
 pub fn ProbeSignalKind::not_equal(Self, Self) -> Bool
 
@@ -159,6 +166,7 @@ pub struct ProductOptions {
   rag_options : @rag.RagOptions
 }
 
+#derive(Eq)
 pub(all) enum RenderProfile {
   DefaultMarkdown
   SectionFlushMarkdown
@@ -167,7 +175,7 @@ pub(all) enum RenderProfile {
   AssetManifestFirst
   PageWindowMarkdown
   RecordBatchMarkdown
-} derive(Eq)
+}
 pub fn RenderProfile::equal(Self, Self) -> Bool
 pub fn RenderProfile::not_equal(Self, Self) -> Bool
 

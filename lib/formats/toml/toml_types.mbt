@@ -45,6 +45,7 @@ pub struct TomlDocument {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum TomlErrorKind {
   UnexpectedEnd
   TrailingContent
@@ -57,7 +58,7 @@ pub(all) enum TomlErrorKind {
   InvalidValue
   UnsupportedFeature
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend TomlErrorKind with Eq::{equal, not_equal}

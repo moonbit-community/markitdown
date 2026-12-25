@@ -25,7 +25,7 @@ recognition, audio transcription and image recognition are not supported.
 
 ## Install and use
 
-Requires MoonBit `0.1.20261021` (`moonc v0.10.17+093cb8f9c`) and a C compiler.
+Requires MoonBit `0.1.20261218` (`moonc v1.0.0-rc3+59b6157b9`) and a C compiler.
 Install the Native CLI:
 
 ```sh

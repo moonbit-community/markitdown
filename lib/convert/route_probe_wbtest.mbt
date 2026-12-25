@@ -459,7 +459,7 @@ test "asset payload limits reject oversized payloads without deleting source ass
     ..@core.make_asset_ref(Image, "large"),
     path: Some("assets/large.bin"),
   }
-  first.payload = Some(Bytes(Bytes::new(5)))
+  first.payload = Some(Bytes(Bytes::make(5, b'\x00')))
   let diagnostics = @core.empty_diagnostics()
   let limits = @product.make_resource_limits(
     2000,
@@ -471,7 +471,7 @@ test "asset payload limits reject oversized payloads without deleting source ass
   assert_true(
     apply_asset_payload_limits([first], limits, diagnostics)
     is Err(
-      ResourceLimitExceeded(kind="single_asset_bytes", observed=5L, limit=4L)
+      ResourceLimitExceeded(kind="single_asset_bytes", observed=5L, limit=4L),
     ),
   )
   assert_true(first.payload is Some(Bytes(_)))
@@ -530,7 +530,7 @@ test "asset payload limits reject collective excess before mutating assets" {
       @core.empty_diagnostics(),
     )
     is Err(
-      ResourceLimitExceeded(kind="total_asset_bytes", observed=6L, limit=5L)
+      ResourceLimitExceeded(kind="total_asset_bytes", observed=6L, limit=5L),
     ),
   )
   assert_true(first.payload == Some(Bytes(b"abc")))

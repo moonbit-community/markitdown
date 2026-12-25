@@ -12,6 +12,7 @@ pub(all) suberror OoxmlError {
 
 ///|
 /// Coarse error kinds used for diagnostics and validation summaries.
+#derive(Eq)
 pub(all) enum OoxmlErrorKind {
   ZipFailure
   ResourceLimit
@@ -24,33 +25,36 @@ pub(all) enum OoxmlErrorKind {
   DuplicateNormalizedPart
   DuplicateContentTypeOverride
   RelationshipNotFound
-} derive(Eq)
+}
 
 ///|
 pub extend OoxmlErrorKind with Eq::{equal, not_equal}
 
 ///|
 /// Validation strictness applied when checking OOXML package structure.
+#derive(Eq)
 pub(all) enum OoxmlValidationMode {
   Compatible
   Strict
-} derive(Eq)
+}
 
 ///|
 pub extend OoxmlValidationMode with Eq::{equal, not_equal}
 
 ///|
 /// Severity levels attached to OOXML validation issues.
+#derive(Eq)
 pub(all) enum OoxmlValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 
 ///|
 pub extend OoxmlValidationSeverity with Eq::{equal, not_equal}
 
 ///|
 /// Fine-grained validation issue kinds for `.rels` and external references.
+#derive(Eq)
 pub(all) enum OoxmlValidationIssueKind {
   ExternalRelationship
   DuplicateRelationshipId
@@ -58,7 +62,7 @@ pub(all) enum OoxmlValidationIssueKind {
   MissingRelationshipType
   MissingRelationshipTarget
   UnsafeRelationshipTarget
-} derive(Eq)
+}
 
 ///|
 pub extend OoxmlValidationIssueKind with Eq::{equal, not_equal}
@@ -113,10 +117,11 @@ pub struct OoxmlValidationReport {
 
 ///|
 /// Relationship target mode in OOXML `.rels` parts.
+#derive(Eq)
 pub(all) enum OoxmlTargetMode {
   Internal
   External
-} derive(Eq)
+}
 
 ///|
 pub extend OoxmlTargetMode with Eq::{equal, not_equal}
@@ -124,10 +129,11 @@ pub extend OoxmlTargetMode with Eq::{equal, not_equal}
 ///|
 /// Whether a content-type entry came from a default extension mapping or a
 /// part-specific override.
+#derive(Eq)
 pub(all) enum OoxmlContentTypeInfoKind {
   DefaultExtension
   OverridePart
-} derive(Eq)
+}
 
 ///|
 pub extend OoxmlContentTypeInfoKind with Eq::{equal, not_equal}
@@ -238,11 +244,12 @@ pub struct OoxmlCustomPropertyProjection {
 }
 
 ///|
+#derive(Eq, Hash)
 priv struct CustomPropertyProjectionPolicy {
   max_candidates : Int32?
   qualified_value_type : Bool
   omit_empty_scalar_values : Bool
-} derive(Eq, Hash)
+}
 
 ///|
 /// Read-only summary of an OOXML package inventory used by tests and debug

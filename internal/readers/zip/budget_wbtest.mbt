@@ -367,7 +367,7 @@ async test "ZIP charges failed-step physical output without delivering it and pr
       if limited {
         match context.account.failure() {
           Some(
-            LimitExceeded(Cumulative(InflateBytes), used~, requested~, limit~)
+            LimitExceeded(Cumulative(InflateBytes), used~, requested~, limit~),
           ) => {
             assert_eq(used, 0L)
             assert_eq(requested, 1L)

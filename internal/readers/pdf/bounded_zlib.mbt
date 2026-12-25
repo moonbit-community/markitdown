@@ -199,9 +199,9 @@ fn pdf_inflate_zlib_bounded(
     total.max(1).to_int64(),
   )
   defer pdf_release_decode_scratch(aggregate_lease)
-  let output = Buffer(size_hint=total)
+  let output = Buffer(capacity=total)
   for chunk in chunks {
-    output.write_bytes(chunk)
+    output.write_bytesview(chunk)
   }
   output.to_bytes()
 }

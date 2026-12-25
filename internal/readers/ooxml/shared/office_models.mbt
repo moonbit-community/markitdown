@@ -1,12 +1,14 @@
 ///|
+#derive(Eq)
 pub(all) enum OfficeDocumentKind {
   Docx
   Pptx
   Xlsx
   Unknown
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum OfficeSecurityFinding {
   UnsafePartPath
   DuplicateNormalizedPart
@@ -17,14 +19,15 @@ pub(all) enum OfficeSecurityFinding {
   UnsupportedCompression
   ResourceLimitHit
   PathTraversal
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum OfficeAssetCopyPolicy {
   MaterializeAtOutputBoundary
   ReferenceOnly
   RejectUnsafePath
-} derive(Eq)
+}
 
 ///|
 pub struct OfficePart {
@@ -100,12 +103,14 @@ pub struct OfficeSemanticPlan {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum PptxSlideVisibility {
   Visible
   Hidden
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum PptxShapeType {
   Title
   Subtitle
@@ -122,25 +127,27 @@ pub(all) enum PptxShapeType {
   NotesAnchor
   Decorative
   Unknown
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum PptxPlaceholderOrigin {
   DirectSlide
   LayoutPlaceholder
   MasterPlaceholder
   GeometryInference
   Unresolved
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum PptxReadingOrderStrategy {
   PresentationOrder
   PlaceholderThenGeometry
   GeometryOnly
   ExplicitZOrder
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub struct PptxThemeModel {
@@ -306,13 +313,15 @@ pub struct PptxPresentationPlan {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum XlsxSheetVisibility {
   Visible
   Hidden
   VeryHidden
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum XlsxCellType {
   Blank
   String
@@ -323,7 +332,7 @@ pub(all) enum XlsxCellType {
   Error
   DateLike
   Formula
-} derive(Eq)
+}
 
 ///|
 pub struct XlsxSharedString {

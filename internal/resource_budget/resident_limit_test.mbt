@@ -118,7 +118,7 @@ test "zero resident limit permits zero reservations without creating a lease" {
   assert_true(
     account.reserve(TemporaryBytes, 1L)
     is Err(
-      LimitExceeded(Resident(TemporaryBytes), used=0L, requested=1L, limit=0L)
+      LimitExceeded(Resident(TemporaryBytes), used=0L, requested=1L, limit=0L),
     ),
   )
   account.close().unwrap()

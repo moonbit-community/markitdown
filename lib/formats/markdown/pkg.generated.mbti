@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/lib/formats/markdown"
 
 import {
@@ -45,6 +45,7 @@ pub struct MarkdownBlock {
   fenced_code : MarkdownFencedCodeInfo?
 }
 
+#derive(Eq)
 pub(all) enum MarkdownBlockKind {
   ParagraphLike
   HeadingAtx
@@ -57,7 +58,7 @@ pub(all) enum MarkdownBlockKind {
   HtmlBlockCandidate
   BlankLine
   Other
-} derive(Eq)
+}
 pub fn MarkdownBlockKind::equal(Self, Self) -> Bool
 pub fn MarkdownBlockKind::not_equal(Self, Self) -> Bool
 
@@ -84,11 +85,12 @@ pub struct MarkdownFrontmatter {
   closed : Bool
 }
 
+#derive(Eq)
 pub(all) enum MarkdownFrontmatterKind {
   Yaml
   Toml
   Unknown
-} derive(Eq)
+}
 pub fn MarkdownFrontmatterKind::equal(Self, Self) -> Bool
 pub fn MarkdownFrontmatterKind::not_equal(Self, Self) -> Bool
 
@@ -135,12 +137,13 @@ pub struct MarkdownValidationIssue {
   message : String
 }
 
+#derive(Eq)
 pub(all) enum MarkdownValidationIssueKind {
   UnclosedFence
   UnclosedFrontmatter
   UnknownFrontmatterKind
   SuspiciousTableRow
-} derive(Eq)
+}
 pub fn MarkdownValidationIssueKind::equal(Self, Self) -> Bool
 pub fn MarkdownValidationIssueKind::not_equal(Self, Self) -> Bool
 
@@ -151,10 +154,11 @@ pub struct MarkdownValidationReport {
   issues : Array[MarkdownValidationIssue]
 }
 
+#derive(Eq)
 pub(all) enum MarkdownValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 pub fn MarkdownValidationSeverity::equal(Self, Self) -> Bool
 pub fn MarkdownValidationSeverity::not_equal(Self, Self) -> Bool
 

@@ -681,19 +681,19 @@ async test "local CMap publication admission precedes a later parent CRC and pre
     pdf_ascii_bytes(cmap_cache_test_text("41", "0041")),
   )
   let buffer = Buffer()
-  buffer.write_bytes(b"%PDF-1.4\n")
+  buffer.write_bytesview(b"%PDF-1.4\n")
   let first_offset = buffer.length()
-  buffer.write_bytes(
+  buffer.write_bytesview(
     pdf_ascii_bytes(
       "1 0 obj\n<< /UseCMap 2 0 R /Filter /FlateDecode /Length " +
       local_payload.length().to_string() +
       " >>\nstream\n",
     ),
   )
-  buffer.write_bytes(local_payload)
-  buffer.write_bytes(b"\nendstream\nendobj\n")
+  buffer.write_bytesview(local_payload)
+  buffer.write_bytesview(b"\nendstream\nendobj\n")
   let second_offset = buffer.length()
-  buffer.write_bytes(
+  buffer.write_bytesview(
     b"2 0 obj\n<< /Filter /FlateDecode /Length 3 >>\nstream\n\x78\x9c\x00\nendstream\nendobj\n",
   )
   let bytes = buffer.to_bytes()
@@ -796,8 +796,8 @@ async test "Native64 local CMap model counts packed optional slots result Info a
     assert_eq(pdf_local_cmap_retained_payload(context, key, Err("")), 92L)
     assert_eq(pdf_local_cmap_retained_payload(context, key, Err("bad")), 98L)
     let empty = pdf_empty_tounicode_cmap_info()
-    assert_eq(empty.mapping.capacity(), 8)
-    assert_eq(empty.invalid_keys.capacity(), 8)
+    assert_eq(pdf_cmap_map_bucket_estimate(empty.mapping.length()), 8)
+    assert_eq(pdf_cmap_map_bucket_estimate(empty.invalid_keys.length()), 8)
     assert_eq(empty.widths.capacity(), 0)
     // Info5refs40 + two empty8-slot map buffers128. Headers/padding excluded.
     assert_eq(pdf_local_cmap_retained_payload(context, key, Ok(empty)), 260L)
@@ -808,12 +808,12 @@ async test "Native64 local CMap model counts packed optional slots result Info a
       usecmap_name: Some("P"),
       builtin_parent_name: None,
     }
-    // The constructor capacity hint counts entries, while capacity() reports
-    // actual buckets. Keep the fixed payload expectation independent of the
-    // core map's load-factor/reservation policy.
+    // Keep the fixed payload expectation independent of core Map's internal
+    // bucket layout by estimating power-of-two bucket slots from entry length.
     // Key/result92 + Info40 + mapping entry/text22 + invalid entry/key16
     // + one width4 + parent name2 = 176 bytes, excluding the map buffers.
-    let map_buffers = (info.mapping.capacity() + info.invalid_keys.capacity()).to_int64() *
+    let map_buffers = (pdf_cmap_map_bucket_estimate(info.mapping.length()) +
+      pdf_cmap_map_bucket_estimate(info.invalid_keys.length())).to_int64() *
       8L
     assert_eq(
       pdf_local_cmap_retained_payload(context, key, Ok(info)),

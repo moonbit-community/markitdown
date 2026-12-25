@@ -4,24 +4,26 @@ pub(all) suberror IpynbError {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum IpynbCellKind {
   Markdown
   Code
   Raw
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend IpynbCellKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum IpynbOutputKind {
   Stream
   DisplayData
   ExecuteResult
   Error
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend IpynbOutputKind with Eq::{equal, not_equal}

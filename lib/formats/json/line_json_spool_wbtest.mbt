@@ -152,9 +152,9 @@ async test "JSONL codec rejects a complete frame before allocation or file growt
           Resident(TemporaryBytes),
           used=0L,
           requested=35L,
-          limit=34L
-        )
-      )
+          limit=34L,
+        ),
+      ),
     ),
   )
   assert_true(@input.cleanup_input_scope(cleanup) is Err(_))
@@ -358,8 +358,8 @@ async test "JSONL codec working admission precedes buffer allocation and keeps i
     @input.input_source_failure(session.source)
     is Some(
       BudgetFailure(
-        LimitExceeded(Resident(WorkingBytes), used=0L, requested=60L, limit=0L)
-      )
+        LimitExceeded(Resident(WorkingBytes), used=0L, requested=60L, limit=0L),
+      ),
     ),
   )
   assert_eq(account.snapshot().resident.working_bytes, 0L)
@@ -407,9 +407,9 @@ async test "nested JSONL spool shares live temporary storage and never replaces 
           Resident(TemporaryBytes),
           used=78L,
           requested=25L,
-          limit=102L
-        )
-      )
+          limit=102L,
+        ),
+      ),
     ),
   )
   assert_true(@input.cleanup_input_scope(cleanup) is Err(_))

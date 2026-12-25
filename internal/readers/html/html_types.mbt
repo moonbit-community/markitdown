@@ -14,11 +14,12 @@ pub struct HtmlSourceSpan {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlAttributeQuoteStyle {
   DoubleQuoted
   SingleQuoted
   Unquoted
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlAttributeQuoteStyle with Eq::{equal, not_equal}
@@ -34,13 +35,14 @@ pub(all) enum HtmlToken {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlTokenEventKind {
   StartTag
   EndTag
   Text
   Comment
   Doctype
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlTokenEventKind with Eq::{equal, not_equal}
@@ -103,6 +105,7 @@ pub struct HtmlSourceAnalysis {
 
 ///|
 /// Parser-owned semantic block categories for future HTML lowering.
+#derive(Eq)
 pub(all) enum HtmlBlockKind {
   Heading(Int32)
   Paragraph
@@ -119,12 +122,13 @@ pub(all) enum HtmlBlockKind {
   HorizontalRule
   UnknownBlock
   UnsupportedBlock
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlBlockKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlSemanticWarningKind {
   TextPreviewTruncated
   AttributeSummaryTruncated
@@ -142,22 +146,24 @@ pub(all) enum HtmlSemanticWarningKind {
   MissingNoteTarget
   DuplicateNoteTarget
   MalformedDocumentScope
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlSemanticWarningKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlWarningSeverity {
   Info
   Warning
   Error
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlWarningSeverity with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlUnsupportedKind {
   Script
   Style
@@ -188,7 +194,7 @@ pub(all) enum HtmlUnsupportedKind {
   HugeTable
   MalformedTag
   UnknownUnsupported
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlUnsupportedKind with Eq::{equal, not_equal}
@@ -270,6 +276,7 @@ pub struct HtmlParagraphFact {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlInlineKind {
   Text
   Emphasis
@@ -282,12 +289,13 @@ pub(all) enum HtmlInlineKind {
   InlineContainer
   UnsupportedInline
   UnknownInline
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlInlineKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlLinkKind {
   Internal
   External
@@ -297,12 +305,13 @@ pub(all) enum HtmlLinkKind {
   Unsafe
   Empty
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlLinkKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlImageKind {
   Local
   Remote
@@ -310,35 +319,38 @@ pub(all) enum HtmlImageKind {
   Empty
   Unsafe
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlImageKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlNoteKind {
   Footnote
   EndnoteLike
   Reference
   BackReference
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlNoteKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlNoteRelationConfidence {
   High
   Medium
   Low
   Broken
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlNoteRelationConfidence with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlDocumentScopeSource {
   Body
   Main
@@ -346,12 +358,13 @@ pub(all) enum HtmlDocumentScopeSource {
   DocumentRoot
   Fragment
   Heuristic
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlDocumentScopeSource with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlNoiseCandidateReason {
   NavLike
   FooterLike
@@ -360,17 +373,18 @@ pub(all) enum HtmlNoiseCandidateReason {
   ScriptStyleTemplate
   RepeatedBoilerplate
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlNoiseCandidateReason with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlNoiseCandidateConfidence {
   High
   Medium
   Low
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlNoiseCandidateConfidence with Eq::{equal, not_equal}
@@ -445,32 +459,35 @@ pub struct HtmlImageFact {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlTableSectionKind {
   Head
   Body
   Foot
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlTableSectionKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlTableCellKind {
   Header
   Data
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlTableCellKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlListKind {
   Ordered
   Unordered
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlListKind with Eq::{equal, not_equal}
@@ -1004,6 +1021,7 @@ pub struct HtmlDocument {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlErrorKind {
   UnexpectedEOF
   InvalidToken
@@ -1012,7 +1030,7 @@ pub(all) enum HtmlErrorKind {
   UnterminatedComment
   UnterminatedTag
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlErrorKind with Eq::{equal, not_equal}
@@ -1025,15 +1043,17 @@ pub struct HtmlErrorInfo {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlValidationSeverity with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HtmlValidationIssueKind {
   DuplicateAttribute
   UnclosedElement
@@ -1043,7 +1063,7 @@ pub(all) enum HtmlValidationIssueKind {
   ScriptElement
   StyleElement
   EmptyDocument
-} derive(Eq)
+}
 
 ///|
 pub extend HtmlValidationIssueKind with Eq::{equal, not_equal}

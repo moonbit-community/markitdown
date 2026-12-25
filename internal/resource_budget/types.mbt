@@ -1,10 +1,11 @@
 ///|
 /// Enforced budgets require a finite limit for every dimension. Only an
 /// explicitly marked measurement profile may leave dimensions unbounded.
+#derive(Eq)
 pub(all) enum BudgetProfile {
   Enforced
   MeasurementOnly
-} derive(Eq)
+}
 
 ///|
 pub extend BudgetProfile with Eq::{equal, not_equal}
@@ -13,6 +14,7 @@ pub extend BudgetProfile with Eq::{equal, not_equal}
 /// These counters describe cumulative work and are never refunded.
 /// ParseWork counts the caller's documented work units; this package does
 /// not choose parser-specific units or production defaults.
+#derive(Eq)
 pub(all) enum CumulativeKind {
   InflateBytes
   ParseWork
@@ -20,7 +22,7 @@ pub(all) enum CumulativeKind {
   SourceMetadataBytes
   RagMetadataBytes
   ReadTrafficBytes
-} derive(Eq)
+}
 
 ///|
 pub extend CumulativeKind with Eq::{equal, not_equal}
@@ -28,21 +30,23 @@ pub extend CumulativeKind with Eq::{equal, not_equal}
 ///|
 /// Resident payload/storage counters are released by explicit leases.
 /// IrBytes is separate from output, cache and transient working storage.
+#derive(Eq)
 pub(all) enum ResidentKind {
   CacheBytes
   WorkingBytes
   TemporaryBytes
   IrBytes
-} derive(Eq)
+}
 
 ///|
 pub extend ResidentKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum BudgetDimension {
   Cumulative(CumulativeKind)
   Resident(ResidentKind)
-} derive(Eq)
+}
 
 ///|
 pub extend BudgetDimension with Eq::{equal, not_equal}
@@ -50,6 +54,7 @@ pub extend BudgetDimension with Eq::{equal, not_equal}
 ///|
 /// Resource failures are typed data, separate from asynchronous cancellation.
 /// `used` and `requested` remain separate even when their sum would overflow.
+#derive(Eq)
 pub(all) enum BudgetError {
   InvalidLimit(BudgetDimension, Int64)
   MissingEnforcedLimit(BudgetDimension)
@@ -59,13 +64,13 @@ pub(all) enum BudgetError {
     BudgetDimension,
     used~ : Int64,
     requested~ : Int64,
-    limit~ : Int64
+    limit~ : Int64,
   )
   LeaseCountOverflow
   OutstandingLeases(Int64)
   ReleasedLease
   Closed
-} derive(Eq)
+}
 
 ///|
 pub extend BudgetError with Eq::{equal, not_equal}
@@ -73,6 +78,7 @@ pub extend BudgetError with Eq::{equal, not_equal}
 ///|
 /// Construct with BudgetLimits::new; there is deliberately no default profile.
 /// Optional limits are permitted only in MeasurementOnly profiles.
+#derive(Eq)
 pub struct BudgetLimits {
   profile : BudgetProfile
   inflate_bytes : Int64?
@@ -85,12 +91,13 @@ pub struct BudgetLimits {
   working_bytes : Int64?
   temporary_bytes : Int64?
   ir_bytes : Int64?
-} derive(Eq)
+}
 
 ///|
 pub extend BudgetLimits with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub struct CumulativeUsage {
   inflate_bytes : Int64
   parse_work : Int64
@@ -98,18 +105,19 @@ pub struct CumulativeUsage {
   source_metadata_bytes : Int64
   rag_metadata_bytes : Int64
   read_traffic_bytes : Int64
-} derive(Eq)
+}
 
 ///|
 pub extend CumulativeUsage with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub struct ResidentUsage {
   cache_bytes : Int64
   working_bytes : Int64
   temporary_bytes : Int64
   ir_bytes : Int64
-} derive(Eq)
+}
 
 ///|
 pub extend ResidentUsage with Eq::{equal, not_equal}
@@ -117,6 +125,7 @@ pub extend ResidentUsage with Eq::{equal, not_equal}
 ///|
 /// An immutable sample. Cumulative usage is also its peak because those
 /// counters never decrease. Resident peaks survive release and close.
+#derive(Eq)
 pub struct BudgetSnapshot {
   limits : BudgetLimits
   cumulative : CumulativeUsage
@@ -125,7 +134,7 @@ pub struct BudgetSnapshot {
   active_leases : Int64
   first_error : BudgetError?
   closed : Bool
-} derive(Eq)
+}
 
 ///|
 pub extend BudgetSnapshot with Eq::{equal, not_equal}
@@ -144,16 +153,16 @@ priv struct BudgetState {
 ///|
 /// Copies borrow the same account; copying this handle never resets usage.
 /// A conversion owner must close it after releasing owned resources.
-pub struct Budget {
-  priv state : BudgetState
+struct Budget {
+  state : BudgetState
 }
 
 ///|
 /// Release is explicit, idempotent, and allowed after failure or close.
 /// A lease keeps its account alive until cleanup; it performs no I/O.
-pub struct BudgetLease {
-  priv state : BudgetState
-  priv kind : ResidentKind
-  priv amount : Ref[Int64]
-  priv released : Ref[Bool]
+struct BudgetLease {
+  state : BudgetState
+  kind : ResidentKind
+  amount : Ref[Int64]
+  released : Ref[Bool]
 }

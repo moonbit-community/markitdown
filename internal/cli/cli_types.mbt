@@ -22,23 +22,25 @@ pub struct CliOptions {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum BatchTaskStatus {
   Success
   Failed
   Skipped
-} derive(Eq)
+}
 
 ///|
 pub extend BatchTaskStatus with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 enum CliFailureKind {
   UsageFailure
   DetectionFailure
   ConversionFailure
   ResourceFailure
   OutputFailure
-} derive(Eq)
+}
 
 ///|
 pub extend CliFailureKind with Eq::{equal, not_equal}

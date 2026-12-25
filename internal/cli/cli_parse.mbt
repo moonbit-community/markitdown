@@ -40,7 +40,10 @@ async fn cli_requested_format_from_input(
           let detector = @input.default_format_detector()
           let detected = (detector.detect)(
             if input_path == "-" {
-              @input.input_from_bytes(Bytes::new(0), source_name="stdin.bin")
+              @input.input_from_bytes(
+                Bytes::make(0, b'\x00'),
+                source_name="stdin.bin",
+              )
             } else {
               @input.input_from_path(input_path)
             },
@@ -188,7 +191,7 @@ fn parse_temporary_byte_limit(value : String) -> Result[Int64, String] {
       return Err("--max-temporary-bytes requires non-negative decimal bytes")
     }
   }
-  let limit = @string.parse_int64(value, base=10) catch {
+  let limit = @string.parse_int64(value, radix=10) catch {
     _ => return Err("--max-temporary-bytes exceeds Int64 byte range")
   }
   Ok(limit)

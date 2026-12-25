@@ -67,8 +67,8 @@ async test "existing output assets count each logical duplicate and recheck a sm
           ResourceLimitExceeded(
             kind="total_asset_bytes",
             observed=136L,
-            limit=135L
-          )
+            limit=135L,
+          ),
         ),
       )
     } else {
@@ -100,8 +100,8 @@ async test "existing output assets count each logical duplicate and recheck a sm
           ResourceLimitExceeded(
             kind="single_asset_bytes",
             observed=68L,
-            limit=67L
-          )
+            limit=67L,
+          ),
         ),
       )
       let after_reject = account.snapshot()

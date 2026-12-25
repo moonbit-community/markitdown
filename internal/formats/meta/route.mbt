@@ -1,5 +1,6 @@
 ///|
 /// Route family used by product strategy selection.
+#derive(Eq)
 pub(all) enum FormatRoute {
   StreamingEvent
   BlockStreaming
@@ -9,7 +10,7 @@ pub(all) enum FormatRoute {
   LayoutTwoStage
   MediaPipeline
   ContainerRecursive
-} derive(Eq)
+}
 
 ///|
 pub extend FormatRoute with Eq::{equal, not_equal}

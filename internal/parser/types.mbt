@@ -1,5 +1,6 @@
 ///|
 /// High-level execution shapes exposed by parsers before pipeline recovery.
+#derive(Eq)
 pub(all) enum ParserMode {
   StreamingEvent
   BlockStreaming
@@ -9,7 +10,7 @@ pub(all) enum ParserMode {
   LayoutTwoStage
   MediaPipeline
   ContainerRecursive
-} derive(Eq)
+}
 
 ///|
 pub extend ParserMode with Eq::{equal, not_equal}
@@ -17,6 +18,7 @@ pub extend ParserMode with Eq::{equal, not_equal}
 ///|
 /// Granularity labels used when a parser can expose partial or streaming
 /// results.
+#derive(Eq)
 pub(all) enum StreamingGranularity {
   Byte
   Line
@@ -41,7 +43,7 @@ pub(all) enum StreamingGranularity {
   Chapter
   Message
   None
-} derive(Eq)
+}
 
 ///|
 pub extend StreamingGranularity with Eq::{equal, not_equal}
@@ -106,30 +108,33 @@ pub struct ParseContext {
 
 ///|
 /// Whether native PDF text restoration is allowed to execute.
+#derive(Eq)
 pub(all) enum PdfNativeRuntimePolicy {
   DisableTextRestore
   EnableTextRestore
-} derive(Eq)
+}
 
 ///|
 pub extend PdfNativeRuntimePolicy with Eq::{equal, not_equal}
 
 ///|
 /// Policy controlling internal PDF header/footer filtering during lowering.
+#derive(Eq)
 pub(all) enum PdfHeaderFooterFilterPolicy {
   Disabled
   InternalHighConfidenceOnly
-} derive(Eq)
+}
 
 ///|
 pub extend PdfHeaderFooterFilterPolicy with Eq::{equal, not_equal}
 
 ///|
 /// Policy controlling internal PDF table reconstruction heuristics.
+#derive(Eq)
 pub(all) enum PdfTableReconstructionPolicy {
   Disabled
   InternalSimpleRowsOnly
-} derive(Eq)
+}
 
 ///|
 pub extend PdfTableReconstructionPolicy with Eq::{equal, not_equal}

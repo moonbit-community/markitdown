@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/inflate"
 
 import {
@@ -26,20 +26,19 @@ pub suberror InflateError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum InflateErrorKind {
   Truncated
   Corrupt
   TrailingData
   OutputLimitExceeded
   Cancelled
-} derive(Eq, @debug.Debug)
+}
 pub fn InflateErrorKind::equal(Self, Self) -> Bool
 pub fn InflateErrorKind::not_equal(Self, Self) -> Bool
 pub fn InflateErrorKind::to_repr(Self) -> @debug.Repr
 
-pub struct Inflater {
-  // private fields
-}
+type Inflater
 pub fn Inflater::Inflater(dictionary? : BytesView) -> Self
 pub fn Inflater::is_finished(Self) -> Bool
 pub fn Inflater::last_consumed(Self) -> Int32
@@ -48,11 +47,12 @@ pub fn Inflater::reset(Self, dictionary? : BytesView) -> Unit
 pub fn Inflater::step(Self, BytesView, MutArrayView[Byte], end? : Bool) -> Status raise InflateError
 pub fn Inflater::step_into(Self, BytesView, FixedArray[Byte], end? : Bool) -> Status raise InflateError
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Status {
   Done
   NeedMoreInput
   NeedMoreOutput
-} derive(Eq, @debug.Debug)
+}
 pub fn Status::equal(Self, Self) -> Bool
 pub fn Status::not_equal(Self, Self) -> Bool
 pub fn Status::to_repr(Self) -> @debug.Repr

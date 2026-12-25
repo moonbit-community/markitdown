@@ -68,6 +68,7 @@ pub struct YamlStructureDocument {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum YamlErrorKind {
   UnexpectedEnd
   UnexpectedIndentation
@@ -81,7 +82,7 @@ pub(all) enum YamlErrorKind {
   TabsUnsupported
   MultiDocumentUnsupported
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend YamlErrorKind with Eq::{equal, not_equal}

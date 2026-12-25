@@ -70,8 +70,8 @@ test "cumulative dimensions are separate exact-limit counters with frozen snapsh
         Cumulative(OutputUtf8Bytes),
         used=10L,
         requested=1L,
-        limit=10L
-      )
+        limit=10L,
+      ),
     ),
   )
   assert_true(sample.first_error is None)
@@ -88,8 +88,8 @@ test "unbounded measurement still rejects arithmetic overflow before mutation" {
       ArithmeticOverflow(
         Cumulative(InflateBytes),
         used=MAX_COUNTER,
-        requested=1L
-      )
+        requested=1L,
+      ),
     ),
   )
   assert_eq(budget.snapshot().cumulative.inflate_bytes, MAX_COUNTER)
@@ -136,7 +136,7 @@ test "resident leases release after failure and preserve their high-water marks"
   assert_true(
     budget.reserve(CacheBytes, 7L)
     is Err(
-      LimitExceeded(Resident(CacheBytes), used=4L, requested=7L, limit=10L)
+      LimitExceeded(Resident(CacheBytes), used=4L, requested=7L, limit=10L),
     ),
   )
   second.release()
@@ -208,7 +208,7 @@ test "borrowed nested handles share cumulative limits and resident cleanup" {
   assert_true(
     child.charge(InflateBytes, 4L)
     is Err(
-      LimitExceeded(Cumulative(InflateBytes), used=7L, requested=4L, limit=10L)
+      LimitExceeded(Cumulative(InflateBytes), used=7L, requested=4L, limit=10L),
     ),
   )
   assert_true(parent.failure() == child.failure())
@@ -239,7 +239,7 @@ test "overflowing reservation preserves capacity and can still be cleaned up" {
   assert_true(
     budget.reserve(WorkingBytes, 1L)
     is Err(
-      ArithmeticOverflow(Resident(WorkingBytes), used=MAX_COUNTER, requested=1L)
+      ArithmeticOverflow(Resident(WorkingBytes), used=MAX_COUNTER, requested=1L),
     ),
   )
   let sample = budget.snapshot()

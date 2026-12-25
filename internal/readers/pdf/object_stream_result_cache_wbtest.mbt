@@ -704,8 +704,8 @@ async test "ObjStm postparse field overflow remains typed and cannot enter an or
     result
     is Err(
       PdfHardDecodeFailure(
-        BudgetExceeded(ArithmeticOverflow(Resident(CacheBytes), ..))
-      )
+        BudgetExceeded(ArithmeticOverflow(Resident(CacheBytes), ..)),
+      ),
     ),
   )
   assert_true(

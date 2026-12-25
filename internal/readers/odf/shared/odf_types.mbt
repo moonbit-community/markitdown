@@ -5,11 +5,12 @@ pub(all) suberror OdfError {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum OdfDocumentKind {
   Odt
   Ods
   Odp
-} derive(Eq)
+}
 
 ///|
 pub extend OdfDocumentKind with Eq::{equal, not_equal}
@@ -33,6 +34,7 @@ pub struct OdfMetadataSummary {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum OdtBlockKind {
   Heading
   Paragraph
@@ -42,7 +44,7 @@ pub(all) enum OdtBlockKind {
   Table
   Image
   NoteDefinition
-} derive(Eq)
+}
 
 ///|
 pub extend OdtBlockKind with Eq::{equal, not_equal}
@@ -175,6 +177,7 @@ pub struct OdsInspectReport {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum OdpBlockKind {
   Heading
   Paragraph
@@ -183,7 +186,7 @@ pub(all) enum OdpBlockKind {
   Image
   Notes
   Raw
-} derive(Eq)
+}
 
 ///|
 pub extend OdpBlockKind with Eq::{equal, not_equal}

@@ -226,18 +226,18 @@ async fn[R : @aio.Reader] read_bounded_process_output(
   limit : Int32,
   process : @process.Process,
 ) -> (Bytes, Bool) {
-  let output = Buffer(size_hint=limit.min(64 * 1024))
+  let output = Buffer(capacity=limit.min(64 * 1024))
   while reader.read_some(max_len=(limit - output.length()).max(0) + 1)
         is Some(chunk) {
     let remaining = (limit - output.length()).max(0)
     if chunk.length() > remaining {
       if remaining > 0 {
-        output.write_bytes(chunk[:remaining])
+        output.write_bytesview(chunk[:remaining])
       }
       process.cancel()
       return (output.to_bytes(), true)
     }
-    output.write_bytes(chunk)
+    output.write_bytesview(chunk)
   }
   (output.to_bytes(), false)
 }

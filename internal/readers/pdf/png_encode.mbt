@@ -103,7 +103,7 @@ fn pdf_encode_png_8bit(
     signature
     .add(pdf_png_chunk("IHDR", ihdr))
     .add(pdf_png_chunk("IDAT", compressed))
-    .add(pdf_png_chunk("IEND", Bytes::new(0))),
+    .add(pdf_png_chunk("IEND", Bytes::make(0, b'\x00'))),
   )
 }
 

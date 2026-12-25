@@ -822,7 +822,7 @@ async fn read_zip_source_fully(
     if chunk.length() > remaining {
       return Err("zip source reader returned more bytes than requested")
     }
-    output.write_bytes(chunk)
+    output.write_bytesview(chunk)
     consumed += chunk.length()
   }
   Ok(output.to_bytes())

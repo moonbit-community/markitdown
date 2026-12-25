@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/runtime/command"
 
 // Values
@@ -64,28 +64,31 @@ pub struct CommandOutput {
   stderr_limit_exceeded : Bool
 }
 
+#derive(Eq)
 pub struct ResolvedCommand {
   program : String
   display_command : String
   source : ResolvedCommandSource
-} derive(Eq)
+}
 pub fn ResolvedCommand::equal(Self, Self) -> Bool
 pub fn ResolvedCommand::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum ResolvedCommandSource {
   ExplicitArg
   RepoManaged
   EnvVar
   Path
   Fallback
-} derive(Eq)
+}
 pub fn ResolvedCommandSource::equal(Self, Self) -> Bool
 pub fn ResolvedCommandSource::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum ShellCommandSplitError {
   TrailingEscape
   UnterminatedQuotes
-} derive(Eq)
+}
 pub fn ShellCommandSplitError::equal(Self, Self) -> Bool
 pub fn ShellCommandSplitError::not_equal(Self, Self) -> Bool
 

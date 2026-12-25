@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 pub(all) enum PdfNativeError {
   BackendUnavailable(String)
   ReadFailed(String)
@@ -8,7 +9,7 @@ pub(all) enum PdfNativeError {
   UnsupportedFeature(String)
   BudgetExceeded(@budget.BudgetError)
   StreamIntegrityFailed(@zlib.ZlibErrorKind, String)
-} derive(Eq)
+}
 
 ///|
 pub extend PdfNativeError with Eq::{equal, not_equal}

@@ -1,11 +1,12 @@
 ///|
 /// Private infrastructure package; no default capacity and no public facade.
 /// Cancellation remains an independent async control channel.
+#derive(Eq)
 pub(all) enum TempFailure {
   Budget(@budget.BudgetError)
   Io(stage~ : String, message~ : String)
   State(String)
-} derive(Eq)
+}
 
 ///|
 pub extend TempFailure with Eq::{equal, not_equal}
@@ -20,8 +21,8 @@ pub struct TempRange {
 }
 
 ///|
-pub struct TempOwner {
-  priv state : TempState
+struct TempOwner {
+  state : TempState
 }
 
 ///|

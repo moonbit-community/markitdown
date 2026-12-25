@@ -29,16 +29,18 @@ pub struct PptxSourceSpan {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum PptxWarningSeverity {
   Info
   Warning
   Error
-} derive(Eq)
+}
 
 ///|
 pub extend PptxWarningSeverity with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum PptxWarningKind {
   MissingPresentation
   MissingSlideRelationship
@@ -51,7 +53,7 @@ pub(all) enum PptxWarningKind {
   MissingCommentAuthor
   OverBudget
   MalformedXml
-} derive(Eq)
+}
 
 ///|
 pub extend PptxWarningKind with Eq::{equal, not_equal}
@@ -91,10 +93,11 @@ pub struct PptxWarning {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum PptxTargetMode {
   Internal
   External
-} derive(Eq)
+}
 
 ///|
 pub extend PptxTargetMode with Eq::{equal, not_equal}
@@ -150,6 +153,7 @@ pub struct PptxSourcePresentation {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum PptxSourceObjectKind {
   Shape
   TextBox
@@ -162,12 +166,13 @@ pub(all) enum PptxSourceObjectKind {
   Group
   Connector
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend PptxSourceObjectKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum PptxObjectKind {
   Shape
   TextBox
@@ -179,12 +184,13 @@ pub(all) enum PptxObjectKind {
   Group
   Connector
   Unsupported
-} derive(Eq)
+}
 
 ///|
 pub extend PptxObjectKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum PptxPlaceholderKind {
   Title
   CenterTitle
@@ -196,12 +202,13 @@ pub(all) enum PptxPlaceholderKind {
   Picture
   Table
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend PptxPlaceholderKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum PptxPlaceholderResolutionSource {
   Direct
   LayoutTypeIndex
@@ -209,17 +216,18 @@ pub(all) enum PptxPlaceholderResolutionSource {
   TypeOnly
   GeometryNameInference
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend PptxPlaceholderResolutionSource with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum PptxConfidence {
   High
   Medium
   Low
-} derive(Eq)
+}
 
 ///|
 pub extend PptxConfidence with Eq::{equal, not_equal}
@@ -251,6 +259,7 @@ pub struct PptxGeometry {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum PptxReadingBucket {
   Title
   Subtitle
@@ -262,7 +271,7 @@ pub(all) enum PptxReadingBucket {
   Footer
   Decorative
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend PptxReadingBucket with Eq::{equal, not_equal}
@@ -277,6 +286,7 @@ pub struct PptxReadingOrderHint {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum PptxLayoutRegionKind {
   TitleLike
   BodyLike
@@ -289,7 +299,7 @@ pub(all) enum PptxLayoutRegionKind {
   FooterLike
   Decorative
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend PptxLayoutRegionKind with Eq::{equal, not_equal}
@@ -319,10 +329,11 @@ pub struct PptxImageCaptionPair {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum PptxBulletKind {
   Unordered
   Ordered
-} derive(Eq)
+}
 
 ///|
 pub extend PptxBulletKind with Eq::{equal, not_equal}
@@ -374,12 +385,13 @@ pub struct PptxTextBody {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum PptxMediaKind {
   Image
   Audio
   Video
   Other
-} derive(Eq)
+}
 
 ///|
 pub extend PptxMediaKind with Eq::{equal, not_equal}

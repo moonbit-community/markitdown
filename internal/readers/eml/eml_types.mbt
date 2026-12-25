@@ -12,6 +12,7 @@ pub(all) enum EmlStructuralLimitKind {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum EmlTransferEncoding {
   SevenBit
   EightBit
@@ -19,17 +20,18 @@ pub(all) enum EmlTransferEncoding {
   Base64
   QuotedPrintable
   Other(String)
-} derive(Eq)
+}
 
 ///|
 pub extend EmlTransferEncoding with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum EmlDispositionKind {
   Inline
   Attachment
   Other(String)
-} derive(Eq)
+}
 
 ///|
 pub extend EmlDispositionKind with Eq::{equal, not_equal}

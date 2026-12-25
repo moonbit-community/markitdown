@@ -98,7 +98,7 @@ async fn cli_read_source_asset(
     }
   }
   defer working.release()
-  let out = @buffer.Buffer(size_hint=size.to_int())
+  let out = @buffer.Buffer(capacity=size.to_int())
   let mut offset = 0L
   while offset < size {
     let bytes = match
@@ -121,7 +121,7 @@ async fn cli_read_source_asset(
         cli_asset_io_failure(child, "source asset ended before admitted extent"),
       )
     }
-    out.write_bytes(bytes)
+    out.write_bytesview(bytes)
     offset += bytes.length().to_int64()
   }
   match (context.retain_resident)(CacheBytes, size) {

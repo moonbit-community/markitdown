@@ -8,10 +8,10 @@ fn loaded_definition_test_file(
 ) -> (Bytes, Int32, Int32) {
   let encoded = @zlib.zlib_compress(payload)
   let out = Buffer()
-  out.write_bytes(b"%PDF-1.4\n% owned snapshot\n")
-  out.write_bytes(pdf_ascii_bytes(String::make(indent, ' ')))
+  out.write_bytesview(b"%PDF-1.4\n% owned snapshot\n")
+  out.write_bytesview(pdf_ascii_bytes(String::make(indent, ' ')))
   let offset = out.length()
-  out.write_bytes(
+  out.write_bytesview(
     pdf_ascii_bytes(
       "71 " +
       generation.to_string() +
@@ -21,11 +21,11 @@ fn loaded_definition_test_file(
     ),
   )
   let payload_start = out.length()
-  out.write_bytes(encoded)
-  out.write_bytes(separator)
-  out.write_bytes(b"endstream\nendobj\n")
+  out.write_bytesview(encoded)
+  out.write_bytesview(separator)
+  out.write_bytesview(b"endstream\nendobj\n")
   if indirect_length {
-    out.write_bytes(
+    out.write_bytesview(
       pdf_ascii_bytes(
         "99 0 obj\n" + encoded.length().to_string() + "\nendobj\n",
       ),
@@ -286,9 +286,9 @@ async test "selected Loaded snapshot and definition admissions fail typed withou
             Resident(CacheBytes),
             used=actual_used,
             requested=actual_requested,
-            limit~
-          )
-        )
+            limit~,
+          ),
+        ),
       ) => {
         assert_eq(actual_used, used)
         assert_eq(actual_requested, requested)

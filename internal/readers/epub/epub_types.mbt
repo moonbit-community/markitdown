@@ -10,6 +10,7 @@ pub(all) suberror EpubError {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum EpubErrorKind {
   ZipFailure
   MissingContainer
@@ -23,31 +24,34 @@ pub(all) enum EpubErrorKind {
   UnsupportedFeature
   UnsafeHref
   RemoteResourceBlocked
-} derive(Eq)
+}
 
 ///|
 pub extend EpubErrorKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum EpubCoverCandidateSource {
   ManifestProperty
   MetadataCover
   GuideReference
-} derive(Eq)
+}
 
 ///|
 pub extend EpubCoverCandidateSource with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum EpubValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 
 ///|
 pub extend EpubValidationSeverity with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum EpubValidationIssueKind {
   MissingManifestItem
   MissingSpineTarget
@@ -55,7 +59,7 @@ pub(all) enum EpubValidationIssueKind {
   DuplicateSpineIdref
   MissingNavigationDocument
   MultipleRootfiles
-} derive(Eq)
+}
 
 ///|
 pub extend EpubValidationIssueKind with Eq::{equal, not_equal}

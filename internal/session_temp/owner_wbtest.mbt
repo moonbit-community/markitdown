@@ -86,8 +86,8 @@ async test "private finite capacity rejects before disk write and keeps the orig
     owner.append(b"d")
     is Err(
       Budget(
-        LimitExceeded(Resident(TemporaryBytes), used=3L, requested=1L, limit=3L)
-      )
+        LimitExceeded(Resident(TemporaryBytes), used=3L, requested=1L, limit=3L),
+      ),
     ),
   )
   assert_eq(owner.length(), 3L)
@@ -110,8 +110,8 @@ async test "shared temporary account remains stricter than a larger private capa
     result
     is Err(
       Budget(
-        LimitExceeded(Resident(TemporaryBytes), used=3L, requested=1L, limit=3L)
-      )
+        LimitExceeded(Resident(TemporaryBytes), used=3L, requested=1L, limit=3L),
+      ),
     ),
   )
   assert_eq(@fs.file_size(owner.state.path), 3L)
@@ -512,8 +512,8 @@ async test "a budget failure during constructor await is observed before publica
     create_with_ops(account, capacity=4L, report_failure=fn(_) {  }, ops~)
     is Err(
       Budget(
-        LimitExceeded(Resident(TemporaryBytes), used=0L, requested=1L, limit=0L)
-      )
+        LimitExceeded(Resident(TemporaryBytes), used=0L, requested=1L, limit=0L),
+      ),
     ),
   )
   assert_false(@fs.exists(path.val))

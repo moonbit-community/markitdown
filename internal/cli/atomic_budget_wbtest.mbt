@@ -74,9 +74,9 @@ async test "atomic file shares sibling credit and rejects full growth before the
           Resident(TemporaryBytes),
           used=10L,
           requested=1L,
-          limit=10L
-        )
-      )
+          limit=10L,
+        ),
+      ),
     ),
   )
   budgeted_atomic_abort(owner).unwrap()
@@ -113,9 +113,9 @@ async test "real JSONL parser spool and atomic output reject their aggregate bef
           Resident(TemporaryBytes),
           used=102L,
           requested=more,
-          limit=102L
-        )
-      )
+          limit=102L,
+        ),
+      ),
     ) &&
     more > 0L,
   )
@@ -254,7 +254,7 @@ async test "atomic cleanup retry keeps live credit and the typed budget failure 
   assert_true(
     account.failure()
     is Some(
-      LimitExceeded(Resident(TemporaryBytes), used=3L, requested=1L, limit=3L)
+      LimitExceeded(Resident(TemporaryBytes), used=3L, requested=1L, limit=3L),
     ),
   )
 }

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/epub"
 
 import {
@@ -86,11 +86,12 @@ pub struct EpubCoverCandidate {
   selected : Bool
 }
 
+#derive(Eq)
 pub(all) enum EpubCoverCandidateSource {
   ManifestProperty
   MetadataCover
   GuideReference
-} derive(Eq)
+}
 pub fn EpubCoverCandidateSource::equal(Self, Self) -> Bool
 pub fn EpubCoverCandidateSource::not_equal(Self, Self) -> Bool
 
@@ -105,6 +106,7 @@ pub struct EpubErrorInfo {
   href : String?
 }
 
+#derive(Eq)
 pub(all) enum EpubErrorKind {
   ZipFailure
   MissingContainer
@@ -118,7 +120,7 @@ pub(all) enum EpubErrorKind {
   UnsupportedFeature
   UnsafeHref
   RemoteResourceBlocked
-} derive(Eq)
+}
 pub fn EpubErrorKind::equal(Self, Self) -> Bool
 pub fn EpubErrorKind::not_equal(Self, Self) -> Bool
 
@@ -258,6 +260,7 @@ pub struct EpubValidationIssue {
   message : String
 }
 
+#derive(Eq)
 pub(all) enum EpubValidationIssueKind {
   MissingManifestItem
   MissingSpineTarget
@@ -265,7 +268,7 @@ pub(all) enum EpubValidationIssueKind {
   DuplicateSpineIdref
   MissingNavigationDocument
   MultipleRootfiles
-} derive(Eq)
+}
 pub fn EpubValidationIssueKind::equal(Self, Self) -> Bool
 pub fn EpubValidationIssueKind::not_equal(Self, Self) -> Bool
 
@@ -281,10 +284,11 @@ pub struct EpubValidationReport {
   issues : Array[EpubValidationIssue]
 }
 
+#derive(Eq)
 pub(all) enum EpubValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 pub fn EpubValidationSeverity::equal(Self, Self) -> Bool
 pub fn EpubValidationSeverity::not_equal(Self, Self) -> Bool
 

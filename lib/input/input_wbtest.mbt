@@ -179,17 +179,23 @@ async test "input payload branches enforce reader size and request contracts" {
   assert_true(input_path(raw_path) == Some("/tmp/raw.txt"))
   assert_true(read_input_text(input_from_text("attached")) == Ok("attached"))
   assert_true(
-    read_input_prefix(input_from_text("attached"), 0) == Ok(Bytes::new(0)),
+    read_input_prefix(input_from_text("attached"), 0) ==
+    Ok(Bytes::make(0, b'\x00')),
   )
   let sized = input_from_reader(
-    make_input_reader(fn(_offset, _length) { Ok(Bytes::new(0)) }, size=4L),
+    make_input_reader(
+      fn(_offset, _length) { Ok(Bytes::make(0, b'\x00')) },
+      size=4L,
+    ),
   )
   assert_true(input_size(sized) == Some(4L))
   assert_true(
     read_input_bytes(sized) == Err("reader ended before declared size"),
   )
   let oversized = input_from_reader(
-    make_input_reader(fn(_offset, length) { Ok(Bytes::new(length + 1)) }),
+    make_input_reader(fn(_offset, length) {
+      Ok(Bytes::make(length + 1, b'\x00'))
+    }),
   )
   assert_true(
     read_input_bytes(oversized) ==
@@ -241,7 +247,7 @@ async test "source cursor borrows memory views and bounds random access" {
     source_cursor_view_at(cursor, 3, 4).map(view => view.to_owned()) ==
     Some(@utf8.encode("3456")),
   )
-  assert_true(source_cursor_read_at(cursor, 10L) == Ok(Bytes::new(0)))
+  assert_true(source_cursor_read_at(cursor, 10L) == Ok(Bytes::make(0, b'\x00')))
   assert_true(source_cursor_read_at(cursor, -1L) is Err(_))
   assert_true(source_cursor_view_at(cursor, -1, 1) is None)
   assert_true(source_cursor_view_at(cursor, 11, 1) is None)
@@ -276,7 +282,7 @@ async test "source cursor rejects callback over-read contracts" {
     size: None,
     read_at: async fn(_offset, length) {
       @async.sleep(0)
-      Ok(Bytes::new(length + 1))
+      Ok(Bytes::make(length + 1, b'\x00'))
     },
     view_at: fn(_offset, _length) { None },
     close_file: fn() {  },
@@ -292,7 +298,7 @@ async test "source cursor rejects callback over-read contracts" {
     size: Some(1L),
     read_at: async fn(_offset, _length) {
       @async.sleep(0)
-      Ok(Bytes::new(2))
+      Ok(Bytes::make(2, b'\x00'))
     },
     view_at: fn(_offset, _length) { None },
     close_file: fn() {  },

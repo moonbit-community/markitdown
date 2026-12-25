@@ -255,7 +255,7 @@ async test "content types cache and source metadata caps propagate typed Resourc
           Resident(CacheBytes),
           used=0L,
           requested=36L,
-          limit=35L
+          limit=35L,
         ),
       )
     } else {
@@ -265,7 +265,7 @@ async test "content types cache and source metadata caps propagate typed Resourc
           Cumulative(SourceMetadataBytes),
           used=0L,
           requested=18L,
-          limit=17L
+          limit=17L,
         ),
       )
     }

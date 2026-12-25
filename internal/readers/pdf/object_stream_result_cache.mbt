@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Hash)
 priv struct PdfObjectStreamResultKey {
   object_id : Int32
   selected_object_id : Int32
@@ -11,7 +12,7 @@ priv struct PdfObjectStreamResultKey {
   endstream_eol_suffix : Int32
   endstream_eol_length : Int32
   declared_length : Int32?
-} derive(Eq, Hash)
+}
 
 ///|
 // One probe/document owns this map. It is shared only with that probe's full

@@ -116,7 +116,7 @@ async fn collect_zip_entry_chunks(
     entry.uncompressed_size.max(1).to_int64(),
   )
   defer zip_release_scratch(scratch)
-  let output = Buffer(size_hint=entry.uncompressed_size)
+  let output = Buffer(capacity=entry.uncompressed_size)
   match
     emit_zip_entry_chunks(
       archive.source_read_at,
@@ -126,7 +126,7 @@ async fn collect_zip_entry_chunks(
       archive.budget_context,
       false,
       chunk => {
-        output.write_bytes(chunk)
+        output.write_bytesview(chunk)
         Ok(())
       },
     ) {

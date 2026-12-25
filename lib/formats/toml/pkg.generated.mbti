@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/lib/formats/toml"
 
 import {
@@ -49,6 +49,7 @@ pub struct TomlErrorInfo {
   detail : String
 }
 
+#derive(Eq)
 pub(all) enum TomlErrorKind {
   UnexpectedEnd
   TrailingContent
@@ -61,7 +62,7 @@ pub(all) enum TomlErrorKind {
   InvalidValue
   UnsupportedFeature
   Unknown
-} derive(Eq)
+}
 pub fn TomlErrorKind::equal(Self, Self) -> Bool
 pub fn TomlErrorKind::not_equal(Self, Self) -> Bool
 

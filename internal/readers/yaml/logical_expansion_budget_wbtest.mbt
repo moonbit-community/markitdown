@@ -32,8 +32,8 @@ async test "YAML shared alias graph admits logical work before structure expansi
     @input.input_source_failure(owner.source)
     is Some(
       BudgetFailure(
-        LimitExceeded(Cumulative(ParseWork), used=19L, requested=7L, limit=20L)
-      )
+        LimitExceeded(Cumulative(ParseWork), used=19L, requested=7L, limit=20L),
+      ),
     ),
   )
 }
@@ -156,8 +156,8 @@ async test "YAML documents have local anchors and a shared cumulative logical wo
             Cumulative(ParseWork),
             used=60L,
             requested=7L,
-            limit=60L
-          )
+            limit=60L,
+          ),
         ),
       )
     } else {

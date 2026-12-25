@@ -296,7 +296,7 @@ async test "Loaded CMap current raw proof and indirect Length cannot alias an ea
 ///|
 fn loaded_cmap_test_parent_file(named : Bool, corrupt : Bool) -> Bytes {
   let out = Buffer()
-  out.write_bytes(b"%PDF-1.4\n")
+  out.write_bytesview(b"%PDF-1.4\n")
   for
     (id, extra, text) in [
       (
@@ -324,7 +324,7 @@ fn loaded_cmap_test_parent_file(named : Bool, corrupt : Bool) -> Bytes {
     } else {
       @zlib.zlib_compress(pdf_ascii_bytes(text))
     }
-    out.write_bytes(
+    out.write_bytesview(
       pdf_ascii_bytes(
         id.to_string() +
         " 0 obj\n<< " +
@@ -334,8 +334,8 @@ fn loaded_cmap_test_parent_file(named : Bool, corrupt : Bool) -> Bytes {
         " >>\nstream\n",
       ),
     )
-    out.write_bytes(payload)
-    out.write_bytes(b"\nendstream\nendobj\n")
+    out.write_bytesview(payload)
+    out.write_bytesview(b"\nendstream\nendobj\n")
   }
   out.to_bytes()
 }
@@ -563,9 +563,9 @@ async test "Loaded CMap exact cap includes its first publication wrapper and rej
               Resident(CacheBytes),
               used=actual_used,
               requested~,
-              limit~
-            )
-          )
+              limit~,
+            ),
+          ),
         ) => {
           assert_eq(actual_used, used)
           assert_eq(requested, required)
