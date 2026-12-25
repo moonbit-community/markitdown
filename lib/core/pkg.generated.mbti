@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/lib/core"
 
 // Values
@@ -184,21 +184,23 @@ pub(all) struct AssetBinding {
   confidence : Int32?
 }
 
+#derive(Eq)
 pub(all) enum AssetKind {
   Image
   Attachment
   Link
   Embedded
   Unknown
-} derive(Eq)
+}
 pub fn AssetKind::equal(Self, Self) -> Bool
 pub fn AssetKind::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum AssetPayload {
   Bytes(Bytes)
   Utf8(String)
   SourcePath(String)
-} derive(Eq)
+}
 pub fn AssetPayload::equal(Self, Self) -> Bool
 pub fn AssetPayload::not_equal(Self, Self) -> Bool
 
@@ -220,6 +222,7 @@ pub(all) struct BBox {
   y1 : Double
 }
 
+#derive(Eq)
 pub(all) enum BlockKind {
   Document
   Section
@@ -234,7 +237,7 @@ pub(all) enum BlockKind {
   Code
   BlockQuote
   Raw
-} derive(Eq)
+}
 pub fn BlockKind::equal(Self, Self) -> Bool
 pub fn BlockKind::not_equal(Self, Self) -> Bool
 
@@ -273,6 +276,7 @@ pub(all) struct ContainerEntry {
   security_findings : Array[ContainerSecurityFinding]
 }
 
+#derive(Eq)
 pub(all) enum ContainerEntryKind {
   Document
   Asset
@@ -280,10 +284,11 @@ pub(all) enum ContainerEntryKind {
   Directory
   Unsupported
   Unsafe
-} derive(Eq)
+}
 pub fn ContainerEntryKind::equal(Self, Self) -> Bool
 pub fn ContainerEntryKind::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum ContainerSecurityFinding {
   PathTraversal
   AbsolutePath
@@ -294,7 +299,7 @@ pub(all) enum ContainerSecurityFinding {
   NestedArchive
   ExternalReference
   ResourceLimitHit
-} derive(Eq)
+}
 pub fn ContainerSecurityFinding::equal(Self, Self) -> Bool
 pub fn ContainerSecurityFinding::not_equal(Self, Self) -> Bool
 
@@ -343,11 +348,12 @@ pub(all) struct DependencyDiagnostic {
   footer : String?
 }
 
+#derive(Eq)
 pub(all) enum DependencyDiagnosticStatus {
   Missing
   Available
   Degraded
-} derive(Eq)
+}
 pub fn DependencyDiagnosticStatus::equal(Self, Self) -> Bool
 pub fn DependencyDiagnosticStatus::not_equal(Self, Self) -> Bool
 
@@ -390,6 +396,7 @@ pub(all) struct DocumentIR {
   assembly : DocumentAssembly?
 }
 
+#derive(Eq)
 pub(all) enum EventKind {
   StartDocument
   EndDocument
@@ -404,7 +411,7 @@ pub(all) enum EventKind {
   StructureEnd
   Key
   Scalar
-} derive(Eq)
+}
 pub fn EventKind::equal(Self, Self) -> Bool
 pub fn EventKind::not_equal(Self, Self) -> Bool
 
@@ -414,16 +421,18 @@ pub(all) enum IRInput {
   Document(DocumentIR)
 }
 
+#derive(Eq)
 pub(all) enum InlineKind {
   Text
   LineBreak
   Link
   Image
   Code
-} derive(Eq)
+}
 pub fn InlineKind::equal(Self, Self) -> Bool
 pub fn InlineKind::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum JsonValue {
   Object(Map[String, JsonValue])
   Array(Array[JsonValue])
@@ -431,7 +440,7 @@ pub(all) enum JsonValue {
   Number(String)
   Bool(Bool)
   Null
-} derive(Eq)
+}
 pub fn JsonValue::equal(Self, Self) -> Bool
 pub fn JsonValue::not_equal(Self, Self) -> Bool
 
@@ -454,6 +463,7 @@ pub(all) struct SectionNode {
   source_ref : SourceRef?
 }
 
+#derive(Eq)
 pub(all) enum SignalType {
   HeadingCandidate
   ListCandidate
@@ -474,7 +484,7 @@ pub(all) enum SignalType {
   NoteRef
   CommentRef
   RenderHint
-} derive(Eq)
+}
 pub fn SignalType::equal(Self, Self) -> Bool
 pub fn SignalType::not_equal(Self, Self) -> Bool
 

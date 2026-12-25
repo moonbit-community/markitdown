@@ -6,7 +6,7 @@ targets Linux x86_64 and macOS arm64 with the Native backend.
 
 ## Development checks
 
-Use MoonBit `0.1.20261021` / `moonc v0.10.17+093cb8f9c` and a C compiler.
+Use MoonBit `0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9` and a C compiler.
 Run MoonBit commands serially because the repository shares its build lock:
 
 ```text

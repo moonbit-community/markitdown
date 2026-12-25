@@ -12,13 +12,13 @@ pub struct PdfStructuralFacts {
 ///|
 /// Single-consumption artifact borrowing one conversion's InputSession.
 /// It never owns a Path handle or an independent budget account.
-pub struct PdfNativeSession {
-  priv source : @input.InputSource
-  priv cursor : @input.SourceCursor
-  priv decode_context : PdfStreamDecodeContext
-  priv indexed : PdfIndexedProbe?
-  priv facts : PdfStructuralFacts
-  priv consumed : Ref[Bool]
+struct PdfNativeSession {
+  source : @input.InputSource
+  cursor : @input.SourceCursor
+  decode_context : PdfStreamDecodeContext
+  indexed : PdfIndexedProbe?
+  facts : PdfStructuralFacts
+  consumed : Ref[Bool]
 }
 
 ///|

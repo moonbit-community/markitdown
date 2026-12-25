@@ -1,24 +1,27 @@
 ///|
+#derive(Eq)
 pub(all) enum ResolvedCommandSource {
   ExplicitArg
   RepoManaged
   EnvVar
   Path
   Fallback
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum ShellCommandSplitError {
   TrailingEscape
   UnterminatedQuotes
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub struct ResolvedCommand {
   program : String
   display_command : String
   source : ResolvedCommandSource
-} derive(Eq)
+}
 
 ///|
 pub fn make_resolved_command(

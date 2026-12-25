@@ -302,7 +302,7 @@ pub async fn source_cursor_read_exact_at(
       Err("cursor offset and length must be non-negative and bounded"),
     )
   }
-  let out = @buffer.Buffer(size_hint=length.min(64 * 1024))
+  let out = @buffer.Buffer(capacity=length.min(64 * 1024))
   let mut consumed = 0
   while consumed < length {
     let bytes = match
@@ -320,7 +320,7 @@ pub async fn source_cursor_read_exact_at(
         Err("reader ended before requested range"),
       )
     }
-    out.write_bytes(bytes[:])
+    out.write_bytesview(bytes[:])
     consumed += bytes.length()
   }
   Ok(out.to_bytes())

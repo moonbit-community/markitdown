@@ -65,9 +65,9 @@ test "bounded zlib charges partial corrupt step and budget error takes priority"
                 Cumulative(InflateBytes),
                 used=0L,
                 requested=1L,
-                limit=0L
-              )
-            )
+                limit=0L,
+              ),
+            ),
           ),
         )
         assert_true(

@@ -1,8 +1,9 @@
 ///|
+#derive(Eq)
 pub(all) enum SubtitleFormat {
   Srt
   Vtt
-} derive(Eq)
+}
 
 ///|
 pub extend SubtitleFormat with Eq::{equal, not_equal}

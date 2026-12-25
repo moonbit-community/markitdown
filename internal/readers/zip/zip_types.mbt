@@ -83,12 +83,14 @@ pub struct ZipArchive {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum ZipErrorMappingKind {
   DirectVariant
   BestEffortMessage
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum ZipErrorKind {
   MissingEntry
   UnsupportedCompressionMethod
@@ -98,7 +100,7 @@ pub(all) enum ZipErrorKind {
   MalformedArchive
   ReadEntryFailed
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub struct ZipErrorInfo {
@@ -109,12 +111,14 @@ pub struct ZipErrorInfo {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum ZipValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 
 ///|
+#derive(Eq)
 pub(all) enum ZipValidationIssueKind {
   UnsafeEntryPath
   DuplicateNormalizedEntry
@@ -124,7 +128,7 @@ pub(all) enum ZipValidationIssueKind {
   NestedArchiveCandidate
   FilenameTooLong
   DirectoryDepthExceeded
-} derive(Eq)
+}
 
 ///|
 pub struct ZipValidationIssue {

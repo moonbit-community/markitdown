@@ -33,9 +33,10 @@ test "PDF deterministic PNG encoder wraps gray and RGB pixels" {
 
 ///|
 test "PDF PNG encoder rejects mismatched and over-budget pixels" {
-  assert_true(pdf_encode_png_8bit(Bytes::new(0), 1, 1, 3) is None)
+  assert_true(pdf_encode_png_8bit(Bytes::make(0, b'\x00'), 1, 1, 3) is None)
   assert_true(
-    pdf_encode_png_8bit(Bytes::new(0), PDF_PNG_MAX_PIXELS, 2, 1) is None,
+    pdf_encode_png_8bit(Bytes::make(0, b'\x00'), PDF_PNG_MAX_PIXELS, 2, 1)
+    is None,
   )
 }
 
@@ -63,7 +64,7 @@ test "PDF 1-bit grayscale expansion respects row padding and inversion" {
 test "PDF image normalization helpers reject malformed dimensions and clamp CMYK" {
   assert_eq(pdf_min_int(2, 3), 2)
   assert_eq(pdf_min_int(5, 3), 3)
-  assert_true(pdf_convert_cmyk_to_rgb(Bytes::new(0), 1, 1) is None)
+  assert_true(pdf_convert_cmyk_to_rgb(Bytes::make(0, b'\x00'), 1, 1) is None)
   let rgb = pdf_convert_cmyk_to_rgb(
     Bytes::from_array([
       (250).to_byte(),

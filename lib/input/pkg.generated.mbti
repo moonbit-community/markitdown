@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/lib/input"
 
 import {
@@ -129,14 +129,16 @@ pub fn with_text_payload(InputSource, String) -> InputSource
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub(all) enum AudioFormat {
   Wav
   Mp3
   M4a
-} derive(Eq)
+}
 pub fn AudioFormat::equal(Self, Self) -> Bool
 pub fn AudioFormat::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum DetectedFormat {
   Txt
   Markdown
@@ -168,7 +170,7 @@ pub(all) enum DetectedFormat {
   Audio(AudioFormat)
   Image(ImageFormat)
   Unknown
-} derive(Eq)
+}
 pub fn DetectedFormat::equal(Self, Self) -> Bool
 pub fn DetectedFormat::not_equal(Self, Self) -> Bool
 
@@ -185,6 +187,7 @@ pub struct FormatDetector {
   detect : async (InputSource) -> FormatDetectionResult
 }
 
+#derive(Eq)
 pub(all) enum ImageFormat {
   Png
   Jpg
@@ -193,13 +196,11 @@ pub(all) enum ImageFormat {
   Webp
   Tif
   Tiff
-} derive(Eq)
+}
 pub fn ImageFormat::equal(Self, Self) -> Bool
 pub fn ImageFormat::not_equal(Self, Self) -> Bool
 
-pub struct InputCleanupScope {
-  // private fields
-}
+type InputCleanupScope
 
 pub(all) enum InputFailure {
   InputError(String)
@@ -207,12 +208,13 @@ pub(all) enum InputFailure {
   BudgetFailure(@resource_budget.BudgetError)
 }
 
+#derive(Eq)
 pub(all) enum InputKind {
   Path
   Text
   Bytes
   Reader
-} derive(Eq)
+}
 pub fn InputKind::equal(Self, Self) -> Bool
 pub fn InputKind::not_equal(Self, Self) -> Bool
 
@@ -248,12 +250,13 @@ pub struct ResourceLimitFailure {
   limit : Int64
 }
 
+#derive(Eq)
 pub(all) enum ResourceLimitKind {
   SingleAssetBytes
   TotalAssetBytes
   MimeNestingDepth
   MimeMultipartParts
-} derive(Eq)
+}
 pub fn ResourceLimitKind::equal(Self, Self) -> Bool
 pub fn ResourceLimitKind::not_equal(Self, Self) -> Bool
 

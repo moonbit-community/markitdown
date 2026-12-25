@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/zip"
 
 import {
@@ -79,11 +79,12 @@ pub fn ZipError::to_string(Self) -> String
 pub impl Show for ZipError
 
 // Types and methods
+#derive(Eq)
 pub(all) enum CompressionMethod {
   Store
   DeflateRaw
   Unsupported(Int32)
-} derive(Eq)
+}
 pub fn CompressionMethod::equal(Self, Self) -> Bool
 pub fn CompressionMethod::not_equal(Self, Self) -> Bool
 
@@ -174,6 +175,7 @@ pub struct ZipErrorInfo {
   detail : String
 }
 
+#derive(Eq)
 pub(all) enum ZipErrorKind {
   MissingEntry
   UnsupportedCompressionMethod
@@ -183,14 +185,15 @@ pub(all) enum ZipErrorKind {
   MalformedArchive
   ReadEntryFailed
   Unknown
-} derive(Eq)
+}
 pub fn ZipErrorKind::equal(Self, Self) -> Bool
 pub fn ZipErrorKind::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum ZipErrorMappingKind {
   DirectVariant
   BestEffortMessage
-} derive(Eq)
+}
 pub fn ZipErrorMappingKind::equal(Self, Self) -> Bool
 pub fn ZipErrorMappingKind::not_equal(Self, Self) -> Bool
 
@@ -203,6 +206,7 @@ pub struct ZipValidationIssue {
   message : String
 }
 
+#derive(Eq)
 pub(all) enum ZipValidationIssueKind {
   UnsafeEntryPath
   DuplicateNormalizedEntry
@@ -212,7 +216,7 @@ pub(all) enum ZipValidationIssueKind {
   NestedArchiveCandidate
   FilenameTooLong
   DirectoryDepthExceeded
-} derive(Eq)
+}
 pub fn ZipValidationIssueKind::equal(Self, Self) -> Bool
 pub fn ZipValidationIssueKind::not_equal(Self, Self) -> Bool
 
@@ -226,10 +230,11 @@ pub struct ZipValidationReport {
   issues : Array[ZipValidationIssue]
 }
 
+#derive(Eq)
 pub(all) enum ZipValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 pub fn ZipValidationSeverity::equal(Self, Self) -> Bool
 pub fn ZipValidationSeverity::not_equal(Self, Self) -> Bool
 

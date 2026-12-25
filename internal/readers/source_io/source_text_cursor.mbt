@@ -44,7 +44,7 @@ pub async fn open_source_text_chunk_reader(
   }
   let read_offset = Ref(0L)
   let consumed_offset = Ref(0L)
-  let carry = Ref(Bytes::new(0))
+  let carry = Ref(Bytes::make(0, b'\x00'))
   let eof = Ref(false)
   let line = Ref(1)
   let utf16 = Ref(0)
@@ -53,7 +53,7 @@ pub async fn open_source_text_chunk_reader(
   let close = fn() {
     if !closed.val {
       closed.val = true
-      carry.val = Bytes::new(0)
+      carry.val = Bytes::make(0, b'\x00')
       eof.val = true
       pending_cr.val = false
       @input.end_input_session(session)
@@ -71,7 +71,7 @@ pub async fn open_source_text_chunk_reader(
           return Ok(None)
         }
         let incoming = if eof.val {
-          Bytes::new(0)
+          Bytes::make(0, b'\x00')
         } else {
           match
             @input.source_cursor_read_at(
@@ -186,7 +186,7 @@ pub fn decode_utf8_source_chunk(
       _ => None
     }
     return match text {
-      Some(value) => Ok((value, Bytes::new(0)))
+      Some(value) => Ok((value, Bytes::make(0, b'\x00')))
       None => Err("utf8 decode failed")
     }
   }

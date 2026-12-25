@@ -79,10 +79,11 @@ priv enum MarkdownLoweringItem {
 }
 
 ///|
+#derive(Eq)
 priv enum MarkdownLoweringMode {
   DomAstLight
   BlockStreamingLight
-} derive(Eq)
+}
 
 ///|
 fn markdown_blocks_from_scanned_document(

@@ -260,7 +260,7 @@ async test "xlsx parser invalid package paths return controlled diagnostics" {
 async test "xlsx prepared package parses document and block stream routes" {
   let pkg = xlsx_wbtest_preflight_package()
   let source = @input.input_from_bytes_with_format(
-    Bytes::new(0),
+    Bytes::make(0, b'\x00'),
     "prepared.xlsx",
     Some(Xlsx),
   )

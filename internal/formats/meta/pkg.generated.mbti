@@ -1,10 +1,11 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/formats/meta"
 
 import {
   "ZSeanYves/markitdown/internal/parser",
   "ZSeanYves/markitdown/lib/input",
   "ZSeanYves/markitdown/lib/product",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -20,7 +21,7 @@ pub fn capability_group_for_format(@input.DetectedFormat) -> CapabilityGroup?
 
 pub fn capability_group_name(CapabilityGroup) -> String
 
-pub fn capability_manifest_json() -> Json
+pub fn capability_manifest_json() -> @json.Json
 
 pub fn capability_registry_entries() -> Array[CapabilityEntry]
 
@@ -139,15 +140,17 @@ pub struct CapabilityEntry {
   cli_supported : Bool
 }
 
+#derive(Eq)
 pub(all) enum CapabilityGroup {
   Core
   Office
   Containers
   PdfText
-} derive(Eq)
+}
 pub fn CapabilityGroup::equal(Self, Self) -> Bool
 pub fn CapabilityGroup::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum FormatRoute {
   StreamingEvent
   BlockStreaming
@@ -157,7 +160,7 @@ pub(all) enum FormatRoute {
   LayoutTwoStage
   MediaPipeline
   ContainerRecursive
-} derive(Eq)
+}
 pub fn FormatRoute::equal(Self, Self) -> Bool
 pub fn FormatRoute::not_equal(Self, Self) -> Bool
 
@@ -223,12 +226,13 @@ pub struct ProbeRegistration {
   required : Bool
 }
 
+#derive(Eq)
 pub(all) enum ProbeTemplate {
   Exempt
   StructuredTextProbe
   PackageContainerProbe
   PagedMediaProbe
-} derive(Eq)
+}
 pub fn ProbeTemplate::equal(Self, Self) -> Bool
 pub fn ProbeTemplate::not_equal(Self, Self) -> Bool
 

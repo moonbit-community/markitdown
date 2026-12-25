@@ -1,11 +1,12 @@
 ///|
 /// Payload source categories accepted by the product path.
+#derive(Eq)
 pub(all) enum InputKind {
   Path
   Text
   Bytes
   Reader
-} derive(Eq)
+}
 
 ///|
 pub extend InputKind with Eq::{equal, not_equal}
@@ -75,6 +76,7 @@ pub(all) enum InputPayload {
 
 ///|
 /// Direct image subtypes detected for asset/unsupported-capability handling.
+#derive(Eq)
 pub(all) enum ImageFormat {
   Png
   Jpg
@@ -83,18 +85,19 @@ pub(all) enum ImageFormat {
   Webp
   Tif
   Tiff
-} derive(Eq)
+}
 
 ///|
 pub extend ImageFormat with Eq::{equal, not_equal}
 
 ///|
 /// Audio subtypes detected for unsupported-capability handling.
+#derive(Eq)
 pub(all) enum AudioFormat {
   Wav
   Mp3
   M4a
-} derive(Eq)
+}
 
 ///|
 pub extend AudioFormat with Eq::{equal, not_equal}
@@ -102,6 +105,7 @@ pub extend AudioFormat with Eq::{equal, not_equal}
 ///|
 /// Canonical detected format enum used across CLI, routing, diagnostics, and
 /// provenance.
+#derive(Eq)
 pub(all) enum DetectedFormat {
   Txt
   Markdown
@@ -133,7 +137,7 @@ pub(all) enum DetectedFormat {
   Audio(AudioFormat)
   Image(ImageFormat)
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend DetectedFormat with Eq::{equal, not_equal}
@@ -915,12 +919,12 @@ pub async fn read_input_prefix(
   limit : Int32,
 ) -> Result[Bytes, String] noraise {
   if limit <= 0 {
-    return Ok(Bytes::new(0))
+    return Ok(Bytes::make(0, b'\x00'))
   }
   match open_source_cursor(source) {
     Ok(cursor) => {
       defer close_cursor_if_unowned(source, cursor)
-      let out = @buffer.Buffer(size_hint=limit.min(64 * 1024))
+      let out = @buffer.Buffer(capacity=limit.min(64 * 1024))
       let mut offset = 0
       while offset < limit {
         let bytes = match
@@ -935,7 +939,7 @@ pub async fn read_input_prefix(
         if bytes.is_empty() {
           break
         }
-        out.write_bytes(bytes[:])
+        out.write_bytesview(bytes[:])
         offset += bytes.length()
       }
       Ok(out.to_bytes())
@@ -955,7 +959,7 @@ fn decode_input_utf8(bytes : Bytes) -> Result[String, String] {
 async fn read_cursor_bytes(
   cursor : SourceCursor,
 ) -> Result[Bytes, String] noraise {
-  let out = @buffer.Buffer(size_hint=64 * 1024)
+  let out = @buffer.Buffer(capacity=64 * 1024)
   let mut offset = 0L
   while true {
     let chunk = match source_cursor_read_at(cursor, offset) {
@@ -965,7 +969,7 @@ async fn read_cursor_bytes(
     if chunk.is_empty() {
       break
     }
-    out.write_bytes(chunk[:])
+    out.write_bytesview(chunk[:])
     offset += chunk.length().to_int64()
   }
   Ok(out.to_bytes())

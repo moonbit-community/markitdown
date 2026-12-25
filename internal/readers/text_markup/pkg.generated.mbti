@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/text_markup"
 
 import {
@@ -44,6 +44,7 @@ pub struct TextMarkupBlock {
   meta : Map[String, String]
 }
 
+#derive(Eq)
 pub(all) enum TextMarkupBlockKind {
   Heading
   Paragraph
@@ -54,7 +55,7 @@ pub(all) enum TextMarkupBlockKind {
   NoteDefinition
   Semantic
   Raw
-} derive(Eq)
+}
 pub fn TextMarkupBlockKind::equal(Self, Self) -> Bool
 pub fn TextMarkupBlockKind::not_equal(Self, Self) -> Bool
 
@@ -63,11 +64,12 @@ pub struct TextMarkupDocument {
   blocks : Array[TextMarkupBlock]
 }
 
+#derive(Eq)
 pub(all) enum TextMarkupFormat {
   Tex
   Rst
   Asciidoc
-} derive(Eq)
+}
 pub fn TextMarkupFormat::equal(Self, Self) -> Bool
 pub fn TextMarkupFormat::not_equal(Self, Self) -> Bool
 
@@ -77,11 +79,12 @@ pub struct TextMarkupInline {
   href : String?
 }
 
+#derive(Eq)
 pub(all) enum TextMarkupInlineKind {
   Text
   Link
   Code
-} derive(Eq)
+}
 pub fn TextMarkupInlineKind::equal(Self, Self) -> Bool
 pub fn TextMarkupInlineKind::not_equal(Self, Self) -> Bool
 

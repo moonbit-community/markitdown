@@ -15,16 +15,16 @@ fn ranged_test_bytes(
   separator : Bytes,
 ) -> (Bytes, Int32) {
   let buffer = Buffer()
-  buffer.write_bytes(b"%PDF-1.4\nPREFIX\n")
+  buffer.write_bytesview(b"%PDF-1.4\nPREFIX\n")
   let offset = buffer.length()
-  buffer.write_bytes(
+  buffer.write_bytesview(
     pdf_ascii_bytes(
       "1 0 obj\n<< " + length_dict + " /Filter /FlateDecode >>\nstream\n",
     ),
   )
-  buffer.write_bytes(payload)
-  buffer.write_bytes(separator)
-  buffer.write_bytes(b"endstream\nendobj\nSUFFIX")
+  buffer.write_bytesview(payload)
+  buffer.write_bytesview(separator)
+  buffer.write_bytesview(b"endstream\nendobj\nSUFFIX")
   (buffer.to_bytes(), offset)
 }
 
@@ -569,8 +569,8 @@ async test "ranged framing preserves hard Adler errors ending EOL and never drop
   }
   for suffix in [b"X\n", b"\x00\n", b" \n"] {
     let output = Buffer()
-    output.write_bytes(compressed)
-    output.write_bytes(suffix)
+    output.write_bytesview(compressed)
+    output.write_bytesview(suffix)
     let bad = output.to_bytes()
     let (bytes, offset) = ranged_test_bytes(
       bad,

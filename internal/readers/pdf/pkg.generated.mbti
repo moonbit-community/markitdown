@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/pdf"
 
 import {
@@ -131,6 +131,7 @@ pub struct PdfNativeDocument {
   diagnostics : @core.Diagnostics
 }
 
+#derive(Eq)
 pub(all) enum PdfNativeError {
   BackendUnavailable(String)
   ReadFailed(String)
@@ -140,7 +141,7 @@ pub(all) enum PdfNativeError {
   UnsupportedFeature(String)
   BudgetExceeded(@resource_budget.BudgetError)
   StreamIntegrityFailed(@zlib.ZlibErrorKind, String)
-} derive(Eq)
+}
 pub fn PdfNativeError::equal(Self, Self) -> Bool
 pub fn PdfNativeError::not_equal(Self, Self) -> Bool
 pub fn PdfNativeError::output(Self, &Logger) -> Unit
@@ -202,9 +203,7 @@ pub struct PdfNativePage {
   diagnostics : @core.Diagnostics
 }
 
-pub struct PdfNativeSession {
-  // private fields
-}
+type PdfNativeSession
 
 pub struct PdfNativeTableCandidate {
   bbox : PdfBBox
@@ -254,11 +253,12 @@ pub(all) struct PdfRawCjkDecodeResult {
   has_high_bytes : Bool
 }
 
+#derive(Eq)
 pub(all) enum PdfRawCjkEncodingKind {
   Gb2312
   EucJp
   ShiftJis
-} derive(Eq)
+}
 pub fn PdfRawCjkEncodingKind::equal(Self, Self) -> Bool
 pub fn PdfRawCjkEncodingKind::not_equal(Self, Self) -> Bool
 

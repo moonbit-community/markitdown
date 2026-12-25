@@ -35,7 +35,7 @@ async test "ZIP parser rejects invalid and truncated central directories" {
   let parser = zip_container_parser(fn() { @parser.empty_registry() })
   for
     bytes in [
-      Bytes::new(0),
+      Bytes::make(0, b'\x00'),
       Bytes::from_array([0x50, 0x4B, 0x03, 0x04].map(Int32::to_byte)),
       Bytes::from_array([1, 2, 3].map(Int32::to_byte)),
     ] {

@@ -173,7 +173,7 @@ async test "capability and version surfaces are implementation-neutral" {
 ///|
 async test "reader input enforces requested and conversion byte limits" {
   let oversized = Input::from_reader(
-    fn(_offset, length) { Ok(Bytes::new(length + 1)) },
+    fn(_offset, length) { Ok(Bytes::make(length + 1, b'\x00')) },
     source_name="oversized.txt",
   )
   guard convert(oversized) is Err(error) else {

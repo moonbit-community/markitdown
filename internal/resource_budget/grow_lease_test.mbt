@@ -37,7 +37,7 @@ test "grow rejects aggregate cap excess before changing either lease or existing
   assert_true(
     b.grow(1L)
     is Err(
-      LimitExceeded(Resident(TemporaryBytes), used=5L, requested=1L, limit=5L)
+      LimitExceeded(Resident(TemporaryBytes), used=5L, requested=1L, limit=5L),
     ),
   )
   assert_true(account.snapshot().resident == sample.resident)
@@ -61,8 +61,8 @@ test "grow preserves overflow and first failure while original leases remain cle
       ArithmeticOverflow(
         Resident(TemporaryBytes),
         used=9223372036854775807L,
-        requested=1L
-      )
+        requested=1L,
+      ),
     ),
   )
   assert_eq(account.snapshot().resident.temporary_bytes, 9223372036854775807L)

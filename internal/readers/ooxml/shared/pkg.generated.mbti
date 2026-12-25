@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/ooxml/shared"
 
 import {
@@ -91,11 +91,12 @@ pub fn xlsx_sheet_visibility_name(XlsxSheetVisibility) -> String
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub(all) enum OfficeAssetCopyPolicy {
   MaterializeAtOutputBoundary
   ReferenceOnly
   RejectUnsafePath
-} derive(Eq)
+}
 pub fn OfficeAssetCopyPolicy::equal(Self, Self) -> Bool
 pub fn OfficeAssetCopyPolicy::not_equal(Self, Self) -> Bool
 
@@ -113,12 +114,13 @@ pub struct OfficeContentType {
   source_ref : @core.SourceRef?
 }
 
+#derive(Eq)
 pub(all) enum OfficeDocumentKind {
   Docx
   Pptx
   Xlsx
   Unknown
-} derive(Eq)
+}
 pub fn OfficeDocumentKind::equal(Self, Self) -> Bool
 pub fn OfficeDocumentKind::not_equal(Self, Self) -> Bool
 
@@ -165,6 +167,7 @@ pub struct OfficeRelationship {
   security_findings : Array[OfficeSecurityFinding]
 }
 
+#derive(Eq)
 pub(all) enum OfficeSecurityFinding {
   UnsafePartPath
   DuplicateNormalizedPart
@@ -175,7 +178,7 @@ pub(all) enum OfficeSecurityFinding {
   UnsupportedCompression
   ResourceLimitHit
   PathTraversal
-} derive(Eq)
+}
 pub fn OfficeSecurityFinding::equal(Self, Self) -> Bool
 pub fn OfficeSecurityFinding::not_equal(Self, Self) -> Bool
 
@@ -243,13 +246,14 @@ pub struct PptxPlaceholderModel {
   source_ref : @core.SourceRef?
 }
 
+#derive(Eq)
 pub(all) enum PptxPlaceholderOrigin {
   DirectSlide
   LayoutPlaceholder
   MasterPlaceholder
   GeometryInference
   Unresolved
-} derive(Eq)
+}
 pub fn PptxPlaceholderOrigin::equal(Self, Self) -> Bool
 pub fn PptxPlaceholderOrigin::not_equal(Self, Self) -> Bool
 
@@ -279,13 +283,14 @@ pub struct PptxReadingOrderItem {
   source_ref : @core.SourceRef?
 }
 
+#derive(Eq)
 pub(all) enum PptxReadingOrderStrategy {
   PresentationOrder
   PlaceholderThenGeometry
   GeometryOnly
   ExplicitZOrder
   Unknown
-} derive(Eq)
+}
 pub fn PptxReadingOrderStrategy::equal(Self, Self) -> Bool
 pub fn PptxReadingOrderStrategy::not_equal(Self, Self) -> Bool
 
@@ -302,6 +307,7 @@ pub struct PptxShapeModel {
   diagnostics : @core.Diagnostics
 }
 
+#derive(Eq)
 pub(all) enum PptxShapeType {
   Title
   Subtitle
@@ -318,7 +324,7 @@ pub(all) enum PptxShapeType {
   NotesAnchor
   Decorative
   Unknown
-} derive(Eq)
+}
 pub fn PptxShapeType::equal(Self, Self) -> Bool
 pub fn PptxShapeType::not_equal(Self, Self) -> Bool
 
@@ -338,10 +344,11 @@ pub struct PptxSlideModel {
   diagnostics : @core.Diagnostics
 }
 
+#derive(Eq)
 pub(all) enum PptxSlideVisibility {
   Visible
   Hidden
-} derive(Eq)
+}
 pub fn PptxSlideVisibility::equal(Self, Self) -> Bool
 pub fn PptxSlideVisibility::not_equal(Self, Self) -> Bool
 
@@ -395,6 +402,7 @@ pub struct XlsxCellModel {
   diagnostics : @core.Diagnostics
 }
 
+#derive(Eq)
 pub(all) enum XlsxCellType {
   Blank
   String
@@ -405,7 +413,7 @@ pub(all) enum XlsxCellType {
   Error
   DateLike
   Formula
-} derive(Eq)
+}
 pub fn XlsxCellType::equal(Self, Self) -> Bool
 pub fn XlsxCellType::not_equal(Self, Self) -> Bool
 
@@ -450,11 +458,12 @@ pub struct XlsxSheetModel {
   diagnostics : @core.Diagnostics
 }
 
+#derive(Eq)
 pub(all) enum XlsxSheetVisibility {
   Visible
   Hidden
   VeryHidden
-} derive(Eq)
+}
 pub fn XlsxSheetVisibility::equal(Self, Self) -> Bool
 pub fn XlsxSheetVisibility::not_equal(Self, Self) -> Bool
 

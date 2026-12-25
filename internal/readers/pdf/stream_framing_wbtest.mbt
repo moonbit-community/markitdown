@@ -6,14 +6,14 @@ fn framing_test_object(
   context~ : PdfStreamDecodeContext? = None,
 ) -> PdfNativeObject raise PdfHardDecodeFailure {
   let output = Buffer()
-  output.write_bytes(
+  output.write_bytesview(
     pdf_ascii_bytes(
       "1 0 obj\n<< /Filter /FlateDecode " + length_dict + " >>\nstream\n",
     ),
   )
-  output.write_bytes(compressed)
-  output.write_bytes(separator)
-  output.write_bytes(b"endstream\nendobj\n")
+  output.write_bytesview(compressed)
+  output.write_bytesview(separator)
+  output.write_bytesview(b"endstream\nendobj\n")
   pdf_parse_indirect_object_at(output.to_bytes(), 0, decode_context=context).unwrap()
 }
 
@@ -81,7 +81,7 @@ async test "PDF marker framing keeps legal CR LF data bytes for LF and CRLF sepa
 async test "PDF Length keys are exact and declared EOL ambiguity repairs real framing" {
   let compressed = @zlib.zlib_compress(b"framed font")
   let output = Buffer()
-  output.write_bytes(compressed)
+  output.write_bytesview(compressed)
   output.write_byte(b'\n')
   let overlong = output.to_bytes()
   let object = framing_test_object(
@@ -111,8 +111,8 @@ async test "PDF framing never drops junk or recovers a corrupt Adler ending CR L
   let compressed = @zlib.zlib_compress(b"guarded")
   for suffix in [b"X\n", b"\x00\n", b" \n"] {
     let output = Buffer()
-    output.write_bytes(compressed)
-    output.write_bytes(suffix)
+    output.write_bytesview(compressed)
+    output.write_bytesview(suffix)
     let payload = output.to_bytes()
     let object = framing_test_object(
       payload,
@@ -155,7 +155,7 @@ async test "PDF framing never drops junk or recovers a corrupt Adler ending CR L
 async test "PDF EOL framing retry cannot follow a typed first budget failure" {
   let compressed = @zlib.zlib_compress(b"A")
   let output = Buffer()
-  output.write_bytes(compressed)
+  output.write_bytesview(compressed)
   output.write_byte(b'\n')
   let payload = output.to_bytes()
   let account = @budget.Budget::new(bounded_pdf_test_limits(Some(0L)))
@@ -179,8 +179,8 @@ async test "PDF EOL framing retry cannot follow a typed first budget failure" {
     framing_test_decode(object)
     is Err(
       BudgetExceeded(
-        LimitExceeded(Cumulative(InflateBytes), used=0L, requested=1L, limit=0L)
-      )
+        LimitExceeded(Cumulative(InflateBytes), used=0L, requested=1L, limit=0L),
+      ),
     ),
   )
   assert_true(
@@ -195,7 +195,7 @@ async test "PDF EOL framing retry cannot follow a typed first budget failure" {
 async test "PDF candidate failure prevents subsequent parent Reader calls" {
   let compressed = @zlib.zlib_compress(b"A")
   let output = Buffer()
-  output.write_bytes(compressed)
+  output.write_bytesview(compressed)
   output.write_byte(b'\n')
   let payload = output.to_bytes()
   let account = @budget.Budget::new(bounded_pdf_test_limits(Some(1L)))
@@ -221,8 +221,8 @@ async test "PDF candidate failure prevents subsequent parent Reader calls" {
     framing_test_decode(object)
     is Err(
       BudgetExceeded(
-        LimitExceeded(Cumulative(InflateBytes), used=1L, requested=1L, limit=1L)
-      )
+        LimitExceeded(Cumulative(InflateBytes), used=1L, requested=1L, limit=1L),
+      ),
     ),
   )
   assert_true(@input.read_input_bytes(owner.source) is Err(_))

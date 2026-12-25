@@ -1,31 +1,34 @@
 ///|
 /// Top-level convert strategy modes exposed by the product.
+#derive(Eq)
 pub(all) enum ConvertMode {
   Balanced
   Accurate
   Stream
-} derive(Eq)
+}
 
 ///|
 pub extend ConvertMode with Eq::{equal, not_equal}
 
 ///|
 /// Fidelity target requested by the caller after mode normalization.
+#derive(Eq)
 pub(all) enum FidelityMode {
   Balanced
   Accurate
-} derive(Eq)
+}
 
 ///|
 pub extend FidelityMode with Eq::{equal, not_equal}
 
 ///|
 /// Public output views selected before the render stage.
+#derive(Eq)
 pub(all) enum OutputMode {
   Markdown
   Debug
   Rag
-} derive(Eq)
+}
 
 ///|
 pub extend OutputMode with Eq::{equal, not_equal}
@@ -33,11 +36,12 @@ pub extend OutputMode with Eq::{equal, not_equal}
 ///|
 /// Coarse execution profiles selected by route planning for differently sized
 /// inputs.
+#derive(Eq)
 pub(all) enum ExecutionProfile {
   Standard
   MediumAdaptive
   LargeAdaptive
-} derive(Eq)
+}
 
 ///|
 pub extend ExecutionProfile with Eq::{equal, not_equal}
@@ -45,18 +49,20 @@ pub extend ExecutionProfile with Eq::{equal, not_equal}
 ///|
 /// Lowering profiles that tune how aggressively parsers and pipeline preserve
 /// semantics.
+#derive(Eq)
 pub(all) enum LoweringProfile {
   Canonical
   AccurateSemantic
   StreamCanonical
   LargeAdaptive
-} derive(Eq)
+}
 
 ///|
 pub extend LoweringProfile with Eq::{equal, not_equal}
 
 ///|
 /// Render profiles that shape Markdown or JSON emission details.
+#derive(Eq)
 pub(all) enum RenderProfile {
   DefaultMarkdown
   SectionFlushMarkdown
@@ -65,13 +71,14 @@ pub(all) enum RenderProfile {
   AssetManifestFirst
   PageWindowMarkdown
   RecordBatchMarkdown
-} derive(Eq)
+}
 
 ///|
 pub extend RenderProfile with Eq::{equal, not_equal}
 
 ///|
 /// Quantitative probe signal kinds collected during route planning.
+#derive(Eq)
 pub(all) enum ProbeSignalKind {
   CharCount
   LineCount
@@ -100,13 +107,14 @@ pub(all) enum ProbeSignalKind {
   CommentCount
   ScannedPageCount
   NativeTextPageCount
-} derive(Eq)
+}
 
 ///|
 pub extend ProbeSignalKind with Eq::{equal, not_equal}
 
 ///|
 /// Accurate-mode features that can be enabled selectively per format.
+#derive(Eq)
 pub(all) enum AccurateFeature {
   PdfPageAppendix
   PdfWindowedAssembly
@@ -127,7 +135,7 @@ pub(all) enum AccurateFeature {
   OdsCoveredCellSpans
   OdpNotesAppendix
   OdpSlideSummary
-} derive(Eq)
+}
 
 ///|
 pub extend AccurateFeature with Eq::{equal, not_equal}

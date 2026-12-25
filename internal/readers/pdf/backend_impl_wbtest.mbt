@@ -1586,7 +1586,7 @@ async test "pdf cursor fallback and read failures stay controlled" {
   let unknown_size_reader = @input.make_input_reader(fn(offset, length) {
     let start = offset.to_int()
     if start >= bytes.length() {
-      return Ok(Bytes::new(0))
+      return Ok(Bytes::make(0, b'\x00'))
     }
     Ok(bytes[start:(start + length.min(4096)).min(bytes.length())].to_owned())
   })
@@ -2121,8 +2121,8 @@ test "pdf run length and LZW primitives cover literal repeat end and bounds" {
     pdf_lzw_read_code(Bytes::from_array([0x80, 0].map(Int32::to_byte)), 0, 9) ==
     Some(256),
   )
-  assert_true(pdf_lzw_read_code(Bytes::new(0), 0, 9) is None)
-  assert_true(pdf_lzw_read_code(Bytes::new(0), 0, 0) is None)
+  assert_true(pdf_lzw_read_code(Bytes::make(0, b'\x00'), 0, 9) is None)
+  assert_true(pdf_lzw_read_code(Bytes::make(0, b'\x00'), 0, 0) is None)
   assert_true(
     pdf_wbtest_byte_ints(
       Bytes::from_array(
@@ -2131,7 +2131,7 @@ test "pdf run length and LZW primitives cover literal repeat end and bounds" {
     ) ==
     [65, 66],
   )
-  match decode_pdf_lzw_stream(Bytes::new(0)) {
+  match decode_pdf_lzw_stream(Bytes::make(0, b'\x00')) {
     Ok(value) => assert_eq(value.length(), 0)
     Err(error) => fail(error)
   }
@@ -2230,7 +2230,10 @@ test "pdf predictor and filter pipelines cover fixed adaptive and failures" {
     Ok(_) => fail("adaptive PNG row mismatch must fail")
   }
   match
-    pdf_apply_png_predictor(Bytes::new(0), { ..fixed, predictor: Some(9), }) {
+    pdf_apply_png_predictor(Bytes::make(0, b'\x00'), {
+      ..fixed,
+      predictor: Some(9),
+    }) {
     Err(error) => assert_true(error.contains("unsupported"))
     Ok(_) => fail("unsupported predictor must fail")
   }
@@ -2256,7 +2259,7 @@ test "pdf predictor and filter pipelines cover fixed adaptive and failures" {
       assert_true(pdf_wbtest_byte_ints(value) == [52, 49, 52, 50, 62])
     Err(error) => fail(error)
   }
-  match apply_pdf_stream_filter(Bytes::new(0), "Unknown") {
+  match apply_pdf_stream_filter(Bytes::make(0, b'\x00'), "Unknown") {
     Err(error) => assert_true(error.contains("unsupported PDF stream filter"))
     Ok(_) => fail("unknown filter must fail")
   }
@@ -2448,7 +2451,7 @@ test "pdf embedded font byte and sfnt helpers cover bounds and selection ranks" 
     pdf_embedded_font_charcode_from_bytes([0x12, 0x34], 0, 2) == 0x1234,
   )
   assert_true(pdf_embedded_font_charcode_from_bytes([0x12], 0, 2) == 0x12)
-  assert_true(pdf_parse_sfnt_tables(Bytes::new(0)).length() == 0)
+  assert_true(pdf_parse_sfnt_tables(Bytes::make(0, b'\x00')).length() == 0)
   assert_true(
     pdf_choose_sfnt_unicode_cmap_offset([
       (3, 0, 30),
@@ -2462,12 +2465,17 @@ test "pdf embedded font byte and sfnt helpers cover bounds and selection ranks" 
   assert_true(pdf_choose_sfnt_unicode_cmap_offset([(1, 0, 99)]) is None)
   let no_tables : Map[String, PdfSfntTableRecord] = Map([])
   assert_true(
-    pdf_sfnt_table_head_units_per_em(Bytes::new(0), no_tables) is None,
+    pdf_sfnt_table_head_units_per_em(Bytes::make(0, b'\x00'), no_tables) is None,
   )
-  assert_true(pdf_sfnt_table_num_glyphs(Bytes::new(0), no_tables) is None)
-  assert_true(pdf_sfnt_table_num_h_metrics(Bytes::new(0), no_tables) is None)
   assert_true(
-    pdf_sfnt_table_hmtx_advances(Bytes::new(0), no_tables, 1000, 2, 2) == [],
+    pdf_sfnt_table_num_glyphs(Bytes::make(0, b'\x00'), no_tables) is None,
+  )
+  assert_true(
+    pdf_sfnt_table_num_h_metrics(Bytes::make(0, b'\x00'), no_tables) is None,
+  )
+  assert_true(
+    pdf_sfnt_table_hmtx_advances(Bytes::make(0, b'\x00'), no_tables, 1000, 2, 2) ==
+    [],
   )
   assert_true(pdf_scale_font_units_to_1000(500, 1000) == 500)
   assert_true(pdf_scale_font_units_to_1000(500, 2000) == 250)
@@ -2493,7 +2501,7 @@ test "pdf CFF number index dictionary and lookup helpers cover all encodings" {
   )
   assert_true(dict.get(18) == Some([1, 2]))
   assert_true(dict.get(1203) == Some([3]))
-  assert_true(pdf_cff_read_index(Bytes::new(0), 0).0.length() == 0)
+  assert_true(pdf_cff_read_index(Bytes::make(0, b'\x00'), 0).0.length() == 0)
   assert_true(
     pdf_cff_read_index(Bytes::from_array([0, 0].map(Int32::to_byte)), 0).1 == 2,
   )
@@ -2511,7 +2519,7 @@ test "pdf CFF number index dictionary and lookup helpers cover all encodings" {
   assert_true(
     pdf_lookup_sorted_int_string_pairs([1, 3, 9], ["a", "b", "c"], 10) is None,
   )
-  assert_true(pdf_cff_top_dict_and_strings(Bytes::new(0)) is None)
-  assert_true(pdf_cff_private_default_width(Bytes::new(0)) is None)
-  assert_true(pdf_cff_private_nominal_width(Bytes::new(0)) is None)
+  assert_true(pdf_cff_top_dict_and_strings(Bytes::make(0, b'\x00')) is None)
+  assert_true(pdf_cff_private_default_width(Bytes::make(0, b'\x00')) is None)
+  assert_true(pdf_cff_private_nominal_width(Bytes::make(0, b'\x00')) is None)
 }

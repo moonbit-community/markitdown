@@ -85,8 +85,8 @@ async test "XLSX worksheet cursor budget failure remains typed without whole-par
   match outcome {
     Err(
       BudgetExceeded(
-        LimitExceeded(Cumulative(ParseWork), used~, requested~, limit~)
-      )
+        LimitExceeded(Cumulative(ParseWork), used~, requested~, limit~),
+      ),
     ) => {
       assert_eq(used, prior_work)
       assert_eq(limit, prior_work)

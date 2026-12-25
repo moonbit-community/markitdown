@@ -121,7 +121,7 @@ async test "XLSX streaming sheet carries a valid UTF8 scalar across a chunk boun
     Err(
       ReadFailed(message)
       | UnsupportedShape(message)
-      | InvalidEncoding(message)
+      | InvalidEncoding(message),
     ) => fail("valid chunk boundary failed: " + message)
   }
   assert_true(compact.contains("😀"))

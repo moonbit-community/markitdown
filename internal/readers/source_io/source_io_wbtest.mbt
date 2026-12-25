@@ -42,7 +42,7 @@ async test "source IO decodes UTF16 BOM text in little and big endian" {
   let be = Bytes::from_array([0xFE, 0xFF, 0, 0x41, 0, 0x42].map(Int32::to_byte))
   assert_true(decode_utf16_text_bytes(le) == Some("AB"))
   assert_true(decode_utf16_text_bytes(be) == Some("AB"))
-  assert_true(decode_utf16_text_bytes(Bytes::new(0)) is None)
+  assert_true(decode_utf16_text_bytes(Bytes::make(0, b'\x00')) is None)
   assert_true(decode_utf16_text_bytes(@utf8.encode("AB")) is None)
   let source = @input.input_from_bytes(le, source_name="utf16.txt")
   match read_source_text_with_utf16_bom(source) {

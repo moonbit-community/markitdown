@@ -2,6 +2,7 @@
 // One immutable selected definition and its exact PDF stream decode/framing plan.
 // The dictionary deliberately participates: changing Filter/DecodeParms is not
 // equivalent even if a test or repair caller reuses the same numeric range.
+#derive(Eq, Hash)
 priv struct PdfLocalCMapKey {
   object_id : Int32
   selected_object_id : Int32
@@ -15,7 +16,7 @@ priv struct PdfLocalCMapKey {
   endstream_eol_length : Int32
   declared_length : Int32?
   loaded : PdfLoadedStreamProof?
-} derive(Eq, Hash)
+}
 
 ///|
 // Private to one full-store extraction. Never shared through a parent account.
@@ -92,6 +93,15 @@ fn pdf_cmap_payload_add(
 }
 
 ///|
+fn pdf_cmap_map_bucket_estimate(length : Int32) -> Int32 {
+  let mut capacity = 8
+  while capacity < length * 2 && capacity < 0x4000_0000 {
+    capacity = capacity * 2
+  }
+  capacity
+}
+
+///|
 // Post-parse retained payload, not a pre-parse/RSS bound. Native64 slots and
 // UTF16 contents are counted by occurrence, conservatively including aliases.
 // Map Entry linking/hash/PSL, cache-map buckets/growth, tags, headers and parser/merge
@@ -126,7 +136,11 @@ fn pdf_local_cmap_retained_payload(
     Ok(info) => {
       // Info has five stored refs, including the two optional String slots.
       bytes = pdf_cmap_payload_add(context, bytes, 40L)
-      for capacity in [info.mapping.capacity(), info.invalid_keys.capacity()] {
+      for
+        capacity in [
+          pdf_cmap_map_bucket_estimate(info.mapping.length()),
+          pdf_cmap_map_bucket_estimate(info.invalid_keys.length()),
+        ] {
         bytes = pdf_cmap_payload_add(context, bytes, capacity.to_int64() * 8L)
       }
       bytes = pdf_cmap_payload_add(

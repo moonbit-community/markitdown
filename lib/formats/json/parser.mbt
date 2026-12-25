@@ -549,7 +549,7 @@ async fn parse_line_delimited_json_result(
         scalar_count,
         max_depth,
         blank_line_count,
-      )
+      ),
     ) => {
       diagnostics.metrics.set("record_count", row_count.to_string())
       diagnostics.metrics.set("row_count", row_count.to_string())

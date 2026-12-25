@@ -1,14 +1,16 @@
 ///|
+#derive(Eq)
 pub(all) enum TextMarkupFormat {
   Tex
   Rst
   Asciidoc
-} derive(Eq)
+}
 
 ///|
 pub extend TextMarkupFormat with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum TextMarkupBlockKind {
   Heading
   Paragraph
@@ -19,17 +21,18 @@ pub(all) enum TextMarkupBlockKind {
   NoteDefinition
   Semantic
   Raw
-} derive(Eq)
+}
 
 ///|
 pub extend TextMarkupBlockKind with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum TextMarkupInlineKind {
   Text
   Link
   Code
-} derive(Eq)
+}
 
 ///|
 pub extend TextMarkupInlineKind with Eq::{equal, not_equal}

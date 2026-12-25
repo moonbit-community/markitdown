@@ -150,7 +150,7 @@ async test "output budget stops collector and Sink without finish and preserves 
       }
       match result {
         Err(
-          ResourceLimitExceeded(kind="output_utf8_bytes", observed~, limit=0L)
+          ResourceLimitExceeded(kind="output_utf8_bytes", observed~, limit=0L),
         ) => assert_true(observed > 0L)
         _ =>
           fail("output admission failure must preserve ResourceLimitExceeded")

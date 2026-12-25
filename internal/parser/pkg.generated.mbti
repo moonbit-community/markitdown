@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/parser"
 
 import {
@@ -190,6 +190,7 @@ pub struct ParserCapability {
   can_preserve_styles : Bool
 }
 
+#derive(Eq)
 pub(all) enum ParserMode {
   StreamingEvent
   BlockStreaming
@@ -199,7 +200,7 @@ pub(all) enum ParserMode {
   LayoutTwoStage
   MediaPipeline
   ContainerRecursive
-} derive(Eq)
+}
 pub fn ParserMode::equal(Self, Self) -> Bool
 pub fn ParserMode::not_equal(Self, Self) -> Bool
 
@@ -207,27 +208,31 @@ pub struct ParserRegistry {
   parsers : Map[String, Array[Parser]]
 }
 
+#derive(Eq)
 pub(all) enum PdfHeaderFooterFilterPolicy {
   Disabled
   InternalHighConfidenceOnly
-} derive(Eq)
+}
 pub fn PdfHeaderFooterFilterPolicy::equal(Self, Self) -> Bool
 pub fn PdfHeaderFooterFilterPolicy::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum PdfNativeRuntimePolicy {
   DisableTextRestore
   EnableTextRestore
-} derive(Eq)
+}
 pub fn PdfNativeRuntimePolicy::equal(Self, Self) -> Bool
 pub fn PdfNativeRuntimePolicy::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum PdfTableReconstructionPolicy {
   Disabled
   InternalSimpleRowsOnly
-} derive(Eq)
+}
 pub fn PdfTableReconstructionPolicy::equal(Self, Self) -> Bool
 pub fn PdfTableReconstructionPolicy::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum StreamingGranularity {
   Byte
   Line
@@ -252,7 +257,7 @@ pub(all) enum StreamingGranularity {
   Chapter
   Message
   None
-} derive(Eq)
+}
 pub fn StreamingGranularity::equal(Self, Self) -> Bool
 pub fn StreamingGranularity::not_equal(Self, Self) -> Bool
 

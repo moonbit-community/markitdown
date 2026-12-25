@@ -100,7 +100,7 @@ async test "TXT pull stream preserves reader chunk boundaries and CRLF" {
       largest_read.val = largest_read.val.max(requested)
       let start = offset.to_int()
       if start >= bytes.length() {
-        return Ok(Bytes::new(0))
+        return Ok(Bytes::make(0, b'\x00'))
       }
       let end = (start + requested.min(3)).min(bytes.length())
       Ok(bytes.exact_view(start~, end~).to_owned())

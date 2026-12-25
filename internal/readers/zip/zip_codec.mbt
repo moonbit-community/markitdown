@@ -1,9 +1,10 @@
 ///|
+#derive(Eq)
 pub(all) enum CompressionMethod {
   Store
   DeflateRaw
   Unsupported(Int32)
-} derive(Eq)
+}
 
 ///|
 pub(all) suberror CodecError {

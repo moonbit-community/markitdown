@@ -7,7 +7,10 @@ async test "CLI SourcePath actual 33MiB plus one asset is a typed resource failu
     root + "/input.html",
     "<p><img src=\"large.bin\" alt=\"large\"></p>",
   )
-  @fs.write_bytes_to_file(root + "/large.bin", Bytes::new(33 * 1024 * 1024 + 1))
+  @fs.write_bytes_to_file(
+    root + "/large.bin",
+    Bytes::make(33 * 1024 * 1024 + 1, b'\x00'),
+  )
   let result = run_cli_impl(
     cli_options(
       root + "/input.html",
@@ -36,7 +39,7 @@ async test "CLI SourcePath actual aggregate 128MiB plus one is a typed resource 
   recreate_clean_dir(root)
   defer cleanup_temp_dir(root)
   let html : Array[String] = []
-  let payload = Bytes::new(32 * 1024 * 1024)
+  let payload = Bytes::make(32 * 1024 * 1024, b'\x00')
   for index in 0..<4 {
     let name = "asset-" + index.to_string() + ".bin"
     @fs.write_bytes_to_file(root + "/" + name, payload)
@@ -104,7 +107,10 @@ async test "batch SourcePath policy rejects an actual oversized asset with resou
     root + "/input.html",
     "<p><img src=\"large.bin\" alt=\"large\"></p>",
   )
-  @fs.write_bytes_to_file(root + "/large.bin", Bytes::new(33 * 1024 * 1024 + 1))
+  @fs.write_bytes_to_file(
+    root + "/large.bin",
+    Bytes::make(33 * 1024 * 1024 + 1, b'\x00'),
+  )
   let result = run_single_batch_task(
     cli_options(root + "/input.html", None, Some(Html), Markdown),
     root + "/out",
@@ -440,7 +446,7 @@ async test "cancelling actual Path asset IO releases working payload and closes 
   recreate_clean_dir(root)
   defer cleanup_temp_dir(root)
   let size = 32 * 1024 * 1024
-  @fs.write_bytes_to_file(root + "/source.bin", Bytes::new(size))
+  @fs.write_bytes_to_file(root + "/source.bin", Bytes::make(size, b'\x00'))
   let account = cli_test_asset_account(None, None)
   let finished = Ref(false)
   @async.with_task_group(async fn(group) {

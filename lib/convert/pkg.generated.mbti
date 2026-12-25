@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/lib/convert"
 
 import {
@@ -7,6 +7,7 @@ import {
   "ZSeanYves/markitdown/lib/input",
   "ZSeanYves/markitdown/lib/product",
   "ZSeanYves/markitdown/lib/rag",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -20,7 +21,7 @@ pub async fn convert_input_with_provenance(@input.InputSource, ConvertOptions, o
 
 pub fn convert_mode_name(@product.ConvertMode) -> String
 
-pub fn convert_provenance_to_json(ConvertProvenance) -> Json
+pub fn convert_provenance_to_json(ConvertProvenance) -> @json.Json
 
 pub fn default_convert_options() -> ConvertOptions
 
@@ -46,11 +47,12 @@ pub async fn plan_input(@input.InputSource, ConvertOptions) -> Result[RoutePlan,
 
 pub fn refresh_budget_diagnostics(@input.InputSource, @core.Diagnostics) -> Unit
 
-pub fn route_plan_to_json(RoutePlan) -> Json
+pub fn route_plan_to_json(RoutePlan) -> @json.Json
 
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub(all) enum ConvertError {
   UnsupportedCapability(String)
   DetectFailed(String)
@@ -58,7 +60,7 @@ pub(all) enum ConvertError {
   RenderFailed(String)
   OutputAssetFailure(String)
   ResourceLimitExceeded(kind~ : String, observed~ : Int64, limit~ : Int64)
-} derive(Eq)
+}
 pub fn ConvertError::equal(Self, Self) -> Bool
 pub fn ConvertError::not_equal(Self, Self) -> Bool
 pub fn ConvertError::output(Self, &Logger) -> Unit

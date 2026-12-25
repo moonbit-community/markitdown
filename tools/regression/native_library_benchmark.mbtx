@@ -1,4 +1,4 @@
-///|
+----
 import {
   "moonbitlang/async@0.22.4",
   "moonbitlang/async@0.22.4/fs",
@@ -10,8 +10,10 @@ import {
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/x@0.5.5/crypto",
 }
+----
 
 ///|
+#derive(FromJson, ToJson)
 struct LibraryCase {
   id : String
   input : String
@@ -24,21 +26,23 @@ struct LibraryCase {
   limits : Map[String, String]
   rag : Map[String, Json]
   asset_demand : String
-} derive(FromJson, ToJson)
+}
 
 ///|
+#derive(ToJson, FromJson)
 struct ProcessMetrics {
   wall_ms : Double?
   cpu_ms : Double?
   peak_rss_bytes : Double?
-} derive(ToJson, FromJson)
+}
 
 ///|
+#derive(ToJson, FromJson, Eq, Debug)
 struct Slot {
   phase : String
   iteration : Int32
   lane : String
-} derive(ToJson, FromJson, Eq, Debug)
+}
 
 ///|
 fn object(value : Json) -> Map[String, Json] raise {

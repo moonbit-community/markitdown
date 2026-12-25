@@ -229,8 +229,8 @@ test "session cleanup releases scope retained leases after a typed budget failur
     input_source_failure(session.source)
     is Some(
       BudgetFailure(
-        LimitExceeded(Resident(CacheBytes), used=8L, requested=1L, limit=8L)
-      )
+        LimitExceeded(Resident(CacheBytes), used=8L, requested=1L, limit=8L),
+      ),
     ),
   )
   end_input_session(session)
@@ -256,8 +256,8 @@ test "typed budget first failure survives later asset and string reporters" {
     input_source_failure(session.source)
     is Some(
       BudgetFailure(
-        LimitExceeded(Cumulative(InflateBytes), used=0L, requested=9L, limit=8L)
-      )
+        LimitExceeded(Cumulative(InflateBytes), used=0L, requested=9L, limit=8L),
+      ),
     ),
   )
   let earlier_io = begin_input_session(
@@ -361,9 +361,9 @@ async test "traffic exhaustion latches its type and stops the next Reader callba
           Cumulative(ReadTrafficBytes),
           used=2L,
           requested=2L,
-          limit=3L
-        )
-      )
+          limit=3L,
+        ),
+      ),
     ),
   )
 }
@@ -383,9 +383,9 @@ async test "a zero-copy view cannot bypass its shared traffic budget" {
           Cumulative(ReadTrafficBytes),
           used=0L,
           requested=3L,
-          limit=2L
-        )
-      )
+          limit=2L,
+        ),
+      ),
     ),
   )
   assert_true(source_cursor_read_at(cursor, 0L, length=1) is Err(_))

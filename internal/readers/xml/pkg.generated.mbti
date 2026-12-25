@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/xml"
 
 import {
@@ -63,9 +63,7 @@ pub struct XmlComment {
   span : XmlSourceSpan
 }
 
-pub struct XmlCursor {
-  // private fields
-}
+type XmlCursor
 pub fn XmlCursor::close(Self) -> Unit
 pub fn XmlCursor::feed(Self, Bytes, eof~ : Bool) -> Result[Unit, XmlCursorError]
 pub fn XmlCursor::next(Self) -> Result[XmlCursorStep, XmlCursorError]
@@ -87,12 +85,13 @@ pub(all) enum XmlCursorError {
   InvalidState(String)
 }
 
+#derive(Eq)
 pub(all) enum XmlCursorLimit {
   Depth
   TokenBytes
   Attributes
   Tokens
-} derive(Eq)
+}
 pub fn XmlCursorLimit::equal(Self, Self) -> Bool
 pub fn XmlCursorLimit::not_equal(Self, Self) -> Bool
 
@@ -106,28 +105,31 @@ pub struct XmlCursorLimits {
 }
 pub fn XmlCursorLimits::new(@resource_budget.BudgetProfile, max_depth~ : Int64?, max_token_bytes~ : Int64?, max_attributes~ : Int64?, max_tokens~ : Int64?, text_fragment_bytes~ : Int32) -> Result[Self, XmlCursorError]
 
+#derive(Eq)
 pub struct XmlCursorName {
   raw : String
   local_name : String
   namespace_uri : String?
-} derive(Eq)
+}
 pub fn XmlCursorName::equal(Self, Self) -> Bool
 pub fn XmlCursorName::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub struct XmlCursorPosition {
   utf8_byte : Int64
   scalar : Int64
   utf16 : Int64
   line : Int64
   column : Int64
-} derive(Eq)
+}
 pub fn XmlCursorPosition::equal(Self, Self) -> Bool
 pub fn XmlCursorPosition::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub struct XmlCursorSpan {
   start : XmlCursorPosition
   end : XmlCursorPosition
-} derive(Eq)
+}
 pub fn XmlCursorSpan::equal(Self, Self) -> Bool
 pub fn XmlCursorSpan::not_equal(Self, Self) -> Bool
 
@@ -186,6 +188,7 @@ pub struct XmlErrorInfo {
   detail : String
 }
 
+#derive(Eq)
 pub(all) enum XmlErrorKind {
   UnexpectedEOF
   InvalidToken
@@ -200,7 +203,7 @@ pub(all) enum XmlErrorKind {
   MultipleRootElements
   EmptyDocument
   Unknown
-} derive(Eq)
+}
 pub fn XmlErrorKind::equal(Self, Self) -> Bool
 pub fn XmlErrorKind::not_equal(Self, Self) -> Bool
 
@@ -258,10 +261,11 @@ pub struct XmlStructureScan {
   error_code : Int32
 }
 
+#derive(Eq)
 pub(all) enum XmlStructureScanStatus {
   Success
   ParseFailed
-} derive(Eq)
+}
 pub fn XmlStructureScanStatus::equal(Self, Self) -> Bool
 pub fn XmlStructureScanStatus::not_equal(Self, Self) -> Bool
 
@@ -289,11 +293,12 @@ pub struct XmlValidationIssue {
   message : String
 }
 
+#derive(Eq)
 pub(all) enum XmlValidationIssueKind {
   UnsupportedDoctype
   MultipleRootElements
   EmptyDocument
-} derive(Eq)
+}
 pub fn XmlValidationIssueKind::equal(Self, Self) -> Bool
 pub fn XmlValidationIssueKind::not_equal(Self, Self) -> Bool
 
@@ -304,10 +309,11 @@ pub struct XmlValidationReport {
   issues : Array[XmlValidationIssue]
 }
 
+#derive(Eq)
 pub(all) enum XmlValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 pub fn XmlValidationSeverity::equal(Self, Self) -> Bool
 pub fn XmlValidationSeverity::not_equal(Self, Self) -> Bool
 

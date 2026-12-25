@@ -453,7 +453,7 @@ async test "ooxml transient chunk visitor preserves bytes without populating cac
     "word/document.xml",
     chunk_size=7,
     fn(chunk) {
-      collected.write_bytes(chunk)
+      collected.write_bytesview(chunk)
       Ok(())
     },
   )

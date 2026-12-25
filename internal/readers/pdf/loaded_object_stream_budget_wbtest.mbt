@@ -77,8 +77,8 @@ async test "Loaded ObjStm small ParseWork cap rejects before ordinary syntax and
     loaded_objstm_result(object)
     is Err(
       BudgetExceeded(
-        LimitExceeded(Cumulative(ParseWork), used=0L, requested=8L, limit=7L)
-      )
+        LimitExceeded(Cumulative(ParseWork), used=0L, requested=8L, limit=7L),
+      ),
     ),
   )
   assert_true(
@@ -102,8 +102,8 @@ async test "Loaded ObjStm small logical Cache cap is typed and cannot recover as
     loaded_objstm_result(object)
     is Err(
       BudgetExceeded(
-        LimitExceeded(Resident(CacheBytes), used=0L, requested=48L, limit=47L)
-      )
+        LimitExceeded(Resident(CacheBytes), used=0L, requested=48L, limit=47L),
+      ),
     ),
   )
   assert_true(
@@ -193,8 +193,8 @@ async test "Loaded ObjStm repair work uses the already charged probe account and
   match extract_pdf_native_document_from_session(session) {
     Err(
       BudgetExceeded(
-        LimitExceeded(Cumulative(ParseWork), used~, requested~, limit~)
-      )
+        LimitExceeded(Cumulative(ParseWork), used~, requested~, limit~),
+      ),
     ) => {
       assert_eq(used, probe_work)
       assert_eq(requested, 8L)
@@ -223,8 +223,8 @@ async test "Loaded ObjStm Flate cap was already effective before the new local l
     loaded_objstm_result(object)
     is Err(
       BudgetExceeded(
-        LimitExceeded(Cumulative(InflateBytes), used=0L, requested=8L, limit=7L)
-      )
+        LimitExceeded(Cumulative(InflateBytes), used=0L, requested=8L, limit=7L),
+      ),
     ),
   )
   assert_true(

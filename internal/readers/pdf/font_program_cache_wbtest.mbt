@@ -580,8 +580,8 @@ async test "retained program payload overflow stays a typed budget first error" 
     result
     is Err(
       PdfHardDecodeFailure(
-        BudgetExceeded(ArithmeticOverflow(Resident(CacheBytes), ..))
-      )
+        BudgetExceeded(ArithmeticOverflow(Resident(CacheBytes), ..)),
+      ),
     ),
   )
   assert_true(

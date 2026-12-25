@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/eml"
 
 import {
@@ -47,11 +47,12 @@ pub struct EmlBodyText {
   charset : String?
 }
 
+#derive(Eq)
 pub(all) enum EmlDispositionKind {
   Inline
   Attachment
   Other(String)
-} derive(Eq)
+}
 pub fn EmlDispositionKind::equal(Self, Self) -> Bool
 pub fn EmlDispositionKind::not_equal(Self, Self) -> Bool
 
@@ -130,6 +131,7 @@ pub(all) enum EmlStructuralLimitKind {
   MultipartParts
 }
 
+#derive(Eq)
 pub(all) enum EmlTransferEncoding {
   SevenBit
   EightBit
@@ -137,7 +139,7 @@ pub(all) enum EmlTransferEncoding {
   Base64
   QuotedPrintable
   Other(String)
-} derive(Eq)
+}
 pub fn EmlTransferEncoding::equal(Self, Self) -> Bool
 pub fn EmlTransferEncoding::not_equal(Self, Self) -> Bool
 

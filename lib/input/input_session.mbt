@@ -19,12 +19,13 @@ pub struct InputSession {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum ResourceLimitKind {
   SingleAssetBytes
   TotalAssetBytes
   MimeNestingDepth
   MimeMultipartParts
-} derive(Eq)
+}
 
 ///|
 pub extend ResourceLimitKind with Eq::{equal, not_equal}

@@ -89,6 +89,7 @@ pub struct XmlDocument {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum XmlErrorKind {
   UnexpectedEOF
   InvalidToken
@@ -103,7 +104,7 @@ pub(all) enum XmlErrorKind {
   MultipleRootElements
   EmptyDocument
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend XmlErrorKind with Eq::{equal, not_equal}
@@ -116,20 +117,22 @@ pub struct XmlErrorInfo {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum XmlValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 
 ///|
 pub extend XmlValidationSeverity with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum XmlValidationIssueKind {
   UnsupportedDoctype
   MultipleRootElements
   EmptyDocument
-} derive(Eq)
+}
 
 ///|
 pub extend XmlValidationIssueKind with Eq::{equal, not_equal}

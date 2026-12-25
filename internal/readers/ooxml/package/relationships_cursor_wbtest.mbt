@@ -225,7 +225,7 @@ async test "relationship metadata cache budgets stop before publishing rows with
           Cumulative(SourceMetadataBytes),
           used=0L,
           requested=11L,
-          limit=1L
+          limit=1L,
         ),
       )
     }

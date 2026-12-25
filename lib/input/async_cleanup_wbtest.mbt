@@ -55,7 +55,7 @@ test "temporary registration requires an installed async guard" {
   assert_true(
     register_input_temporary_cleanup(caller.source, fn() { Ok(()) })
     is Err(
-      InputError("temporary cleanup requires an active async cleanup scope")
+      InputError("temporary cleanup requires an active async cleanup scope"),
     ),
   )
   assert_true(input_source_failure(caller.source) is Some(InputError(_)))

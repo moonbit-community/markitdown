@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/ipynb"
 
 import {
@@ -42,12 +42,13 @@ pub struct IpynbCell {
   json_pointer : String
 }
 
+#derive(Eq)
 pub(all) enum IpynbCellKind {
   Markdown
   Code
   Raw
   Unknown
-} derive(Eq)
+}
 pub fn IpynbCellKind::equal(Self, Self) -> Bool
 pub fn IpynbCellKind::not_equal(Self, Self) -> Bool
 
@@ -109,13 +110,14 @@ pub struct IpynbOutput {
   json_pointer : String
 }
 
+#derive(Eq)
 pub(all) enum IpynbOutputKind {
   Stream
   DisplayData
   ExecuteResult
   Error
   Unknown
-} derive(Eq)
+}
 pub fn IpynbOutputKind::equal(Self, Self) -> Bool
 pub fn IpynbOutputKind::not_equal(Self, Self) -> Bool
 

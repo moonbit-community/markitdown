@@ -4,7 +4,7 @@ fn render_markdown_events(events : Array[@core.CoreEvent]) -> String {
     return ""
   }
   if markdown_text_markup_compact_event_stream(events) {
-    let out = StringBuilder(size_hint=events.length() * 128)
+    let out = StringBuilder(capacity=events.length() * 128)
     write_markdown_text_markup_compact_events_to(out, events)
     return out.to_string()
   }

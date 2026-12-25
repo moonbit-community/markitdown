@@ -1,9 +1,10 @@
 ///|
+#derive(Eq)
 pub(all) enum PdfRawCjkEncodingKind {
   Gb2312
   EucJp
   ShiftJis
-} derive(Eq)
+}
 
 ///|
 pub extend PdfRawCjkEncodingKind with Eq::{equal, not_equal}

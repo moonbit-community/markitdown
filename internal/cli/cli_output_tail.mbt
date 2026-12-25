@@ -63,7 +63,7 @@ fn apply_cli_file_tail(
         cli_failure(OutputFailure, "missing converter output confirmation"),
       )
     }
-    let amount = @string.parse_int64(previous, base=10) catch {
+    let amount = @string.parse_int64(previous, radix=10) catch {
       _ =>
         return Err(
           cli_failure(OutputFailure, "invalid converter output confirmation"),

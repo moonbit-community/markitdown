@@ -2,10 +2,10 @@
 /// Cleanup ownership is independent of Path/account ownership: a library
 /// conversion may borrow a CLI's synchronous InputSession yet be the first
 /// async boundary capable of draining temporary resources before success.
-pub struct InputCleanupScope {
-  priv source : InputSource
-  priv state : InputCleanupState
-  priv owner : Bool
+struct InputCleanupScope {
+  source : InputSource
+  state : InputCleanupState
+  owner : Bool
 }
 
 ///|

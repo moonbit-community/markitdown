@@ -5,13 +5,14 @@ pub(all) suberror TextError {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum TextNewlineStyle {
   None
   LF
   CRLF
   CR
   Mixed
-} derive(Eq)
+}
 
 ///|
 pub extend TextNewlineStyle with Eq::{equal, not_equal}
@@ -42,10 +43,11 @@ pub struct TextDocument {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum TextErrorKind {
   Utf8DecodeFailed
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend TextErrorKind with Eq::{equal, not_equal}

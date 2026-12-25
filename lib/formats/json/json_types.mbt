@@ -28,6 +28,7 @@ pub struct JsonDocument {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum JsonErrorKind {
   UnexpectedEnd
   TrailingContent
@@ -44,7 +45,7 @@ pub(all) enum JsonErrorKind {
   RawControlCharacterInString
   ExpectedToken
   Unknown
-} derive(Eq)
+}
 
 ///|
 pub extend JsonErrorKind with Eq::{equal, not_equal}
@@ -69,6 +70,7 @@ pub struct JsonInspectReport {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum JsonStreamEventKind {
   ObjectStart
   ObjectEnd
@@ -79,7 +81,7 @@ pub(all) enum JsonStreamEventKind {
   NumberValue
   BoolValue
   NullValue
-} derive(Eq)
+}
 
 ///|
 pub extend JsonStreamEventKind with Eq::{equal, not_equal}

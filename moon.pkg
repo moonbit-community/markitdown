@@ -1,5 +1,4 @@
 import {
-  "moonbitlang/async",
   "ZSeanYves/markitdown/internal/cli",
   "ZSeanYves/markitdown/internal/host",
   "ZSeanYves/markitdown/internal/runtime/process",

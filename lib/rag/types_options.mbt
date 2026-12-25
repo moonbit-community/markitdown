@@ -14,6 +14,7 @@ pub struct RagOptions {
 
 ///|
 /// Public chunk kinds emitted by the RAG render path.
+#derive(Eq)
 pub(all) enum ChunkKind {
   Text
   Table
@@ -21,7 +22,7 @@ pub(all) enum ChunkKind {
   ImageCaption
   Metadata
   Raw
-} derive(Eq)
+}
 
 ///|
 /// Construct one public RAG chunk value.

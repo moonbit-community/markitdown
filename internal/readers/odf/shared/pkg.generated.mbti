@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/odf/shared"
 
 import {
@@ -36,11 +36,12 @@ pub fn OdfError::to_string(Self) -> String
 pub impl Show for OdfError
 
 // Types and methods
+#derive(Eq)
 pub(all) enum OdfDocumentKind {
   Odt
   Ods
   Odp
-} derive(Eq)
+}
 pub fn OdfDocumentKind::equal(Self, Self) -> Bool
 pub fn OdfDocumentKind::not_equal(Self, Self) -> Bool
 
@@ -60,6 +61,7 @@ pub struct OdfPackageInfo {
   styles_path : String?
 }
 
+#derive(Eq)
 pub(all) enum OdpBlockKind {
   Heading
   Paragraph
@@ -68,7 +70,7 @@ pub(all) enum OdpBlockKind {
   Image
   Notes
   Raw
-} derive(Eq)
+}
 pub fn OdpBlockKind::equal(Self, Self) -> Bool
 pub fn OdpBlockKind::not_equal(Self, Self) -> Bool
 
@@ -185,6 +187,7 @@ pub struct OdtBlock {
   attrs : Map[String, String]
 }
 
+#derive(Eq)
 pub(all) enum OdtBlockKind {
   Heading
   Paragraph
@@ -194,7 +197,7 @@ pub(all) enum OdtBlockKind {
   Table
   Image
   NoteDefinition
-} derive(Eq)
+}
 pub fn OdtBlockKind::equal(Self, Self) -> Bool
 pub fn OdtBlockKind::not_equal(Self, Self) -> Bool
 

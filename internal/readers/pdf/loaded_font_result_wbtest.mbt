@@ -94,7 +94,7 @@ async test "Loaded ordinary predictor failure reuses the exact local decode plan
 ///|
 fn loaded_font_result_test_raw_file(encoded : Bytes, plan : String) -> Bytes {
   let out = Buffer()
-  out.write_bytes(
+  out.write_bytesview(
     pdf_ascii_bytes(
       "%PDF-1.4\n71 7 obj\n<< /Length " +
       encoded.length().to_string() +
@@ -103,8 +103,8 @@ fn loaded_font_result_test_raw_file(encoded : Bytes, plan : String) -> Bytes {
       " >>\nstream\n",
     ),
   )
-  out.write_bytes(encoded)
-  out.write_bytes(b"\r\nendstream\nendobj\n")
+  out.write_bytesview(encoded)
+  out.write_bytesview(b"\r\nendstream\nendobj\n")
   out.to_bytes()
 }
 
@@ -378,8 +378,8 @@ async test "Loaded negative publication cap fails typed before a scheduled later
   match font_cache_test_get(object, cache, kind=None) {
     Err(
       BudgetExceeded(
-        LimitExceeded(Resident(CacheBytes), used=actual, requested~, limit~)
-      )
+        LimitExceeded(Resident(CacheBytes), used=actual, requested~, limit~),
+      ),
     ) => {
       assert_eq(actual, used)
       assert_eq(limit, used)

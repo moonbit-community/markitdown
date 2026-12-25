@@ -7,7 +7,7 @@ async fn sheet_cursor_contract_compact(xml : Bytes, rows : Int32) -> String {
     Err(
       ReadFailed(message)
       | UnsupportedShape(message)
-      | InvalidEncoding(message)
+      | InvalidEncoding(message),
     ) => fail("worksheet compaction failed: " + message)
   }
 }

@@ -1,21 +1,24 @@
 ///|
+#derive(Eq, Hash)
 priv struct PdfFontDecodeParamsKey {
   predictor : Int32?
   colors : Int32?
   bits_per_component : Int32?
   columns : Int32?
   early_change : Int32?
-} derive(Eq, Hash)
+}
 
 ///|
 // A typed snapshot of every parameter consumed by the existing decoder. An
 // invalid specification keeps its exact dictionary rather than its message.
+#derive(Eq, Hash)
 priv enum PdfFontDecodePlanKey {
   Resolved(Array[String], Array[PdfFontDecodeParamsKey?])
   Rejected(String)
-} derive(Eq, Hash)
+}
 
 ///|
+#derive(Eq, Hash)
 priv struct PdfFontProgramKey {
   object_id : Int32
   selected_object_id : Int32
@@ -30,7 +33,7 @@ priv struct PdfFontProgramKey {
   kind : Int32?
   plan : PdfFontDecodePlanKey
   loaded : PdfLoadedStreamProof?
-} derive(Eq, Hash)
+}
 
 ///|
 // Owned by one full-store extraction, never by the shared account or a global.

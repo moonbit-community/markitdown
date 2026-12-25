@@ -29,8 +29,8 @@ async test "cross-package cleanup retires after an operation error without erasi
     owner.append(b"d")
     is Err(
       Budget(
-        LimitExceeded(Resident(TemporaryBytes), used=3L, requested=1L, limit=3L)
-      )
+        LimitExceeded(Resident(TemporaryBytes), used=3L, requested=1L, limit=3L),
+      ),
     ),
   )
   let original = owner.failure().unwrap()
@@ -61,8 +61,8 @@ async test "cross-package shared cap rejects a second owner before payload write
     second.append(b"def")
     is Err(
       Budget(
-        LimitExceeded(Resident(TemporaryBytes), used=3L, requested=3L, limit=5L)
-      )
+        LimitExceeded(Resident(TemporaryBytes), used=3L, requested=3L, limit=5L),
+      ),
     ),
   )
   assert_eq(second.length(), 0L)

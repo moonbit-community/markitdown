@@ -41,6 +41,7 @@ pub(all) struct DocumentIR {
 
 ///|
 /// Block categories used by the canonical IR tree.
+#derive(Eq)
 pub(all) enum BlockKind {
   Document
   Section
@@ -55,7 +56,7 @@ pub(all) enum BlockKind {
   Code
   BlockQuote
   Raw
-} derive(Eq)
+}
 
 ///|
 /// One recovered block in the canonical IR tree.
@@ -165,13 +166,14 @@ pub(all) struct DocumentAssembly {
 
 ///|
 /// Inline categories preserved by richer parsers and renderers.
+#derive(Eq)
 pub(all) enum InlineKind {
   Text
   LineBreak
   Link
   Image
   Code
-} derive(Eq)
+}
 
 ///|
 /// Rich inline content attached to a block when plain text alone is not
@@ -191,6 +193,7 @@ pub(all) struct CoreInline {
 ///|
 /// Semantic hint categories emitted by parsers or inferred during pipeline
 /// recovery.
+#derive(Eq)
 pub(all) enum SignalType {
   HeadingCandidate
   ListCandidate
@@ -211,7 +214,7 @@ pub(all) enum SignalType {
   NoteRef
   CommentRef
   RenderHint
-} derive(Eq)
+}
 
 ///|
 /// Parser- or pipeline-emitted semantic hints that help later passes recover
@@ -287,6 +290,7 @@ pub(all) struct SourceRef {
 
 ///|
 /// Canonical kinds assigned to normalized container entries.
+#derive(Eq)
 pub(all) enum ContainerEntryKind {
   Document
   Asset
@@ -294,10 +298,11 @@ pub(all) enum ContainerEntryKind {
   Directory
   Unsupported
   Unsafe
-} derive(Eq)
+}
 
 ///|
 /// Security findings that can be attached to container or package entries.
+#derive(Eq)
 pub(all) enum ContainerSecurityFinding {
   PathTraversal
   AbsolutePath
@@ -308,7 +313,7 @@ pub(all) enum ContainerSecurityFinding {
   NestedArchive
   ExternalReference
   ResourceLimitHit
-} derive(Eq)
+}
 
 ///|
 /// Observed archive or package entry after normalization and security checks.
@@ -357,21 +362,23 @@ pub(all) struct StyleRef {
 
 ///|
 /// Asset categories exposed by the public document model.
+#derive(Eq)
 pub(all) enum AssetKind {
   Image
   Attachment
   Link
   Embedded
   Unknown
-} derive(Eq)
+}
 
 ///|
 /// Materializable content carried by an asset reference.
+#derive(Eq)
 pub(all) enum AssetPayload {
   Bytes(Bytes)
   Utf8(String)
   SourcePath(String)
-} derive(Eq)
+}
 
 ///|
 /// Referenced binary or logical asset discovered during parsing.
@@ -416,11 +423,12 @@ pub(all) struct Diagnostics {
 
 ///|
 /// Availability state for an external runtime or install dependency.
+#derive(Eq)
 pub(all) enum DependencyDiagnosticStatus {
   Missing
   Available
   Degraded
-} derive(Eq)
+}
 
 ///|
 /// Install or runtime dependency state surfaced with concrete remediation
@@ -440,6 +448,7 @@ pub(all) struct DependencyDiagnostic {
 
 ///|
 /// Minimal JSON value model used in metadata, signals, and debug output.
+#derive(Eq)
 pub(all) enum JsonValue {
   Object(Map[String, JsonValue])
   Array(Array[JsonValue])
@@ -447,10 +456,11 @@ pub(all) enum JsonValue {
   Number(String)
   Bool(Bool)
   Null
-} derive(Eq)
+}
 
 ///|
 /// Event kinds used by streaming parsers and fast-path renderers.
+#derive(Eq)
 pub(all) enum EventKind {
   StartDocument
   EndDocument
@@ -465,7 +475,7 @@ pub(all) enum EventKind {
   StructureEnd
   Key
   Scalar
-} derive(Eq)
+}
 
 ///|
 /// Lowest-common-denominator streaming event used by event parsers and fast

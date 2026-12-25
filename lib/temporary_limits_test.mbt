@@ -90,8 +90,8 @@ async test "public JSONL temporary exhaustion cannot fall back to memory or fini
         ResourceLimitExceeded(
           kind="temporary_bytes",
           observed=actual,
-          limit=actual_limit
-        )
+          limit=actual_limit,
+        ),
       ) &&
       actual == observed &&
       actual_limit == limit,
@@ -114,8 +114,8 @@ async test "public JSONL temporary exhaustion cannot fall back to memory or fini
         ResourceLimitExceeded(
           kind="temporary_bytes",
           observed=actual,
-          limit=actual_limit
-        )
+          limit=actual_limit,
+        ),
       ) &&
       actual == observed &&
       actual_limit == limit,
@@ -164,7 +164,7 @@ async test "nested archive JSONL cannot drop the public temporary cap or transla
   assert_true(
     @lib.convert(input, options~)
     is Err(
-      ResourceLimitExceeded(kind="temporary_bytes", observed=26L, limit=1L)
+      ResourceLimitExceeded(kind="temporary_bytes", observed=26L, limit=1L),
     ),
   )
 }

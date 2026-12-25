@@ -4,11 +4,12 @@
 ///
 /// The policy only describes data-flow intent; actual filesystem writes still
 /// happen at the CLI/output boundary.
+#derive(Eq)
 pub enum ContainerAssetCopyPolicy {
   MaterializeAtOutputBoundary
   ReferenceOnly
   RejectUnsafePath
-} derive(Eq)
+}
 
 ///|
 pub extend ContainerAssetCopyPolicy with Eq::{equal, not_equal}

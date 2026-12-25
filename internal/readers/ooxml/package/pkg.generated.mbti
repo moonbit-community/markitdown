@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZSeanYves/markitdown/internal/readers/ooxml/package"
 
 import {
@@ -122,10 +122,11 @@ pub struct OoxmlContentTypeInfo {
   content_type : String
 }
 
+#derive(Eq)
 pub(all) enum OoxmlContentTypeInfoKind {
   DefaultExtension
   OverridePart
-} derive(Eq)
+}
 pub fn OoxmlContentTypeInfoKind::equal(Self, Self) -> Bool
 pub fn OoxmlContentTypeInfoKind::not_equal(Self, Self) -> Bool
 
@@ -152,6 +153,7 @@ pub struct OoxmlCustomPropertyProjection {
   limit_exceeded : Bool
 }
 
+#derive(Eq)
 pub(all) enum OoxmlErrorKind {
   ZipFailure
   ResourceLimit
@@ -164,7 +166,7 @@ pub(all) enum OoxmlErrorKind {
   DuplicateNormalizedPart
   DuplicateContentTypeOverride
   RelationshipNotFound
-} derive(Eq)
+}
 pub fn OoxmlErrorKind::equal(Self, Self) -> Bool
 pub fn OoxmlErrorKind::not_equal(Self, Self) -> Bool
 
@@ -206,10 +208,11 @@ pub struct OoxmlRelationship {
   resolved_target : String
 }
 
+#derive(Eq)
 pub(all) enum OoxmlTargetMode {
   Internal
   External
-} derive(Eq)
+}
 pub fn OoxmlTargetMode::equal(Self, Self) -> Bool
 pub fn OoxmlTargetMode::not_equal(Self, Self) -> Bool
 
@@ -224,6 +227,7 @@ pub struct OoxmlValidationIssue {
   message : String
 }
 
+#derive(Eq)
 pub(all) enum OoxmlValidationIssueKind {
   ExternalRelationship
   DuplicateRelationshipId
@@ -231,14 +235,15 @@ pub(all) enum OoxmlValidationIssueKind {
   MissingRelationshipType
   MissingRelationshipTarget
   UnsafeRelationshipTarget
-} derive(Eq)
+}
 pub fn OoxmlValidationIssueKind::equal(Self, Self) -> Bool
 pub fn OoxmlValidationIssueKind::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum OoxmlValidationMode {
   Compatible
   Strict
-} derive(Eq)
+}
 pub fn OoxmlValidationMode::equal(Self, Self) -> Bool
 pub fn OoxmlValidationMode::not_equal(Self, Self) -> Bool
 
@@ -252,10 +257,11 @@ pub struct OoxmlValidationReport {
   issues : Array[OoxmlValidationIssue]
 }
 
+#derive(Eq)
 pub(all) enum OoxmlValidationSeverity {
   Warning
   Error
-} derive(Eq)
+}
 pub fn OoxmlValidationSeverity::equal(Self, Self) -> Bool
 pub fn OoxmlValidationSeverity::not_equal(Self, Self) -> Bool
 
