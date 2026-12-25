@@ -1079,7 +1079,7 @@ fn pdf_predefined_bmp_codepoint_at(text : String, index : Int32) -> Int32? {
   if index < 0 || index >= text.length() {
     return None
   }
-  let code_unit = text.code_units().unsafe_get(index).to_int()
+  let code_unit = text[index].to_int()
   if code_unit >= 0xD800 && code_unit <= 0xDFFF {
     None
   } else {
