@@ -92,6 +92,24 @@ fn Writer::table(
 }
 
 ///|
+/// Only infer a table when the whole input has consistent columns. Prefer
+/// plain text for prose with commas followed by spaces in the first line.
+fn detect_table(text : String) -> (String, Array[Array[String]])? {
+  guard text[:8192].split_once("\n") is Some((first, rest)) else { return None }
+  let (kind, delimiter) = if first.contains_char('\t') {
+    ("tsv", '\t')
+  } else if first.contains_char(',') && !first.contains(", ") {
+    ("csv", ',')
+  } else {
+    return None
+  }
+  guard rest.contains_char(delimiter) else { return None }
+  let rows = @csv.decode(text, delimiter~) catch { _ => return None }
+  guard rows.length() > 1 && rows[0].length() > 1 else { return None }
+  Some((kind, rows))
+}
+
+///|
 fn render_delimited(
   out : Writer,
   text : String,

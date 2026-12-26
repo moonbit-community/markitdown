@@ -19,11 +19,13 @@ moon install ZSeanYves/markitdown
 markitdown report.docx -o report.md
 markitdown slides.pptx slides.md --assets
 markitdown https://example.org/
-cat records.csv | markitdown -x csv
+cat records.csv | markitdown
 ```
 
 Omit the destination to print Markdown. Diagnostics go to stderr. A single
-dash selects stdin or stdout. For a stream without a filename, `-x .xlsx`,
+dash selects stdin or stdout. Without a filename, the CLI detects common
+binary formats, HTML, subtitle cues and consistently delimited tables. For
+ambiguous inputs such as ragged rows, `-x csv`, `-x .xlsx`,
 `--format xlsx` or `-m text/csv` supplies an explicit format. `-c gbk` selects
 the input encoding. Use `markitdown --help` or `markitdown --capabilities`
 for installed options and the JSON format list.

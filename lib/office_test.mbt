@@ -37,6 +37,7 @@ test "unlabelled Word pictures use the shape name without exposing local filenam
           #|<document xmlns:r="r"><body>
           #|<p><drawing><docPr name="Picture 1" descr="C:\private\photo.png"/><blip r:embed="a"/></drawing></p>
           #|<p><drawing><docPr name="/home/user/file.png" title="Overview"/><blip r:embed="a"/></drawing></p>
+          #|<p><r><drawing><docPr descr="North"/><blip r:embed="a"/></drawing></r><r><drawing><docPr descr="South"/><blip r:embed="a"/></drawing></r></p>
           #|</body></document>
         ),
       ),
@@ -46,7 +47,7 @@ test "unlabelled Word pictures use the shape name without exposing local filenam
       ("word/media/pic.png", "data"),
     ]),
   )
-  inspect(doc.content, content="Picture 1\n\nOverview")
+  inspect(doc.content, content="Picture 1\n\nOverview\n\nNorth South")
   assert_eq(doc.assets.length(), 0)
 }
 

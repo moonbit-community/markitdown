@@ -43,6 +43,39 @@ test "typed data and precision" {
 }
 
 ///|
+test "unlabelled input uses consistent table rows and respects explicit hints" {
+  let csv = "name,city\r\n\"Doe, Jane\",上海\r\n"
+  let doc = @lib.convert_bytes(@utf8.encode(csv))
+  inspect(doc.format, content="csv")
+  inspect(
+    doc.content,
+    content="| name | city |\n| --- | --- |\n| Doe, Jane | 上海 |",
+  )
+  inspect(@lib.convert_text("a\tb\n1\t2").format, content="tsv")
+  inspect(@lib.convert_text(csv, name="a.txt").format, content="txt")
+  for
+    text in [
+      "Hello, world!\nGoodbye, world!", "a,b\n1,2\nnote", "a,b\n", "\"a,b\"\n\"c,d\"",
+    ] {
+    assert_eq(@lib.convert_text(text).format, "txt")
+  }
+}
+
+///|
+test "an HTML fragment or a subtitle cue can be read without a filename" {
+  inspect(
+    @lib.convert_text("<H2 class='title'>Hello</H2><p>Text</p>").content,
+    content="## Hello\n\nText",
+  )
+  inspect(@lib.convert_text("<h10>Plain text").format, content="txt")
+  let sample = "1\r\n00:00:00,000 --> 00:00:02,500\r\nWelcome\r\n"
+  inspect(
+    @lib.convert_text(sample).content,
+    content="**00:00:00,000 --> 00:00:02,500**  \nWelcome",
+  )
+}
+
+///|
 test "ragged arrays, escaped delimiters and multiline fields" {
   let data = "a,b\r\n\"one,\ntwo\",hi|there\r\nlast\r\n"
   let doc = @lib.convert_text(data, name="data.CSV")

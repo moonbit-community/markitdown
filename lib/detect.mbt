@@ -82,15 +82,18 @@ fn text_format(s : String, expected : String?) -> String {
     return f
   }
   let head = s[:1024].trim_start().to_lower()
-  if head.has_prefix("<!doctype html") ||
-    head.has_prefix("<html") ||
-    head.has_prefix("<head") ||
-    head.has_prefix("<body") ||
-    head.has_prefix("<article") ||
-    head.has_prefix("<h1") ||
-    head.has_prefix("<p>") {
-    "html"
-  } else if head.has_prefix("<?xml") ||
+  lexmatch head {
+    (
+      re"^<(!doctype html|html|head|body|article|main|section|div|h[1-6]|p|table|ul|ol|pre)[[:space:]>]",
+      after=_,
+    ) => return "html"
+    (
+      re"^([0-9]+\r?\n)?([0-9]{2}:){2}[0-9]{2},[0-9]{3} --> ([0-9]{2}:){2}[0-9]{2},[0-9]{3}\r?\n[^[:space:]]",
+      after=_,
+    ) => return "srt"
+    _ => ()
+  }
+  if head.has_prefix("<?xml") ||
     head.has_prefix("<rss") ||
     head.has_prefix("<feed") {
     "xml"
@@ -228,6 +231,10 @@ fn render_source(
 ) -> String raise ConvertError {
   let format = text_format(text, chosen)
   match format {
+    "txt" if chosen is None && detect_table(text) is Some((kind, rows)) => {
+      out.table(rows)
+      return kind
+    }
     "markdown" | "txt" => out.block(text)
     "html" => out.block(html_markdown(out, text, None, name~))
     "xml" => render_xml(out, text)

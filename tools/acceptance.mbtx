@@ -160,6 +160,7 @@ async fn fixtures(exe : String, root : String) -> Unit {
 async fn paths(exe : String, root : String, dir : String) -> Unit {
   let csv = root + "/csv/csv_basic.csv"
   let expected = @fs.read_text(root + "/csv/csv_basic.expected.md").trim_end()
+  assert_eq(cli(exe, [], input=csv).trim_end(), expected)
   assert_eq(cli(exe, ["-x", ".csv", "-"], input=csv).trim_end(), expected)
   assert_eq(cli(exe, ["-m", "text/csv"], input=csv).trim_end(), expected)
   let source = dir + "/input"

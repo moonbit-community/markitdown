@@ -313,7 +313,13 @@ fn Word::inline(
             box.all("p").map(p => self.inline(p, depth + 1)).join("\n"),
           )
         } else {
-          buf.write_string(self.part.image(el))
+          let image = self.part.image(el)
+          buf.write_string(image)
+          // Adjacent drawings often live in separate runs with no text
+          // between them. Plain descriptions have no Markdown delimiters.
+          if !image.is_empty() && self.part.book.out.options.images is AltText {
+            buf.write_char(' ')
+          }
         }
       "footnoteReference" | "endnoteReference" | "commentReference" => {
         let key = tag[:tag.length() - 9].to_owned() + "-" + attr(el, "w:id")
@@ -335,5 +341,10 @@ fn Word::inline(
         }
     }
   }
-  buf.to_string()
+  let text = buf.to_string()
+  if depth == 0 {
+    text.trim_end(chars=" ").to_owned()
+  } else {
+    text
+  }
 }
