@@ -1,6 +1,0 @@
-///|
-fn main raise {
-  fail(
-    "Retired: install the Native CLI with moon install, then use run_native_regression.mbtx --binary /absolute/installed/executable. See tools/regression/README.md.",
-  )
-}

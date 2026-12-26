@@ -1,70 +1,169 @@
 # markitdown
 
-Native document-to-Markdown conversion in MoonBit for text extraction, content
-ingestion and RAG preparation. Supports Linux x86_64 and macOS arm64, with a
-command-line tool and the `ZSeanYves/markitdown/lib` library.
+Convert documents to Markdown with one native executable or a MoonBit library.
+The CLI accepts files, standard input, HTTP(S) URLs and directories. Local
+conversion runs on your machine without Python, Office or a web service.
 
-## Features
+Version 0.9 introduces a new Native API and a single conversion path.
+When upgrading, remove `--mode`, `--accurate` and `--stream` from CLI calls.
+Update library imports and calls using the [library example](#moonbit-library).
 
-- [x] Text and data: TXT, CSV/TSV, JSON/JSONL/NDJSON, YAML, TOML, IPYNB and
-  SRT/VTT subtitles.
-- [x] Markup: Markdown, HTML, XML, TeX, RST and AsciiDoc.
-- [x] Office documents: DOCX, XLSX, PPTX, ODT, ODS and ODP.
-- [x] Containers and messages: ZIP, EPUB and MIME/EML.
-- [x] PDF text-layer extraction, layout information, links and supported
-  document image assets.
-- [x] Markdown, debug JSON and RAG output, with metadata, source locations,
-  provenance and recoverable image assets.
-- [x] Single-file, batch and stdin conversion; asynchronous library conversion
-  from paths, text, bytes and readers.
+## Install
 
-`balance` is the default mode. `accurate` enables additional Office/ODF
-semantics and PDF text processing. `stream` is available only for formats with
-a supported streaming route; ZIP accepts `balance` only. OCR, scanned-page
-recognition, audio transcription and image recognition are not supported.
-
-## Install and use
-
-Requires MoonBit `0.1.20261218` (`moonc v1.0.0-rc3+59b6157b9`) and a C compiler.
-Install the Native CLI:
+Install a [MoonBit toolchain](https://www.moonbitlang.com/download/) with a
+native C compiler. The tested platforms are Linux x86-64 and macOS arm64.
 
 ```sh
-moon install ZSeanYves/markitdown@0.8.0
+moon update
+moon install ZSeanYves/markitdown
+markitdown report.docx -o report.md
+markitdown slides.pptx slides.md --assets
+markitdown https://example.org/
+cat records.csv | markitdown -x csv
 ```
 
-Ensure MoonBit's executable directory is on your `PATH`, then convert a file:
+Omit the destination to print Markdown. Diagnostics go to stderr. A single
+dash selects stdin or stdout. For a stream without a filename, `-x .xlsx`,
+`--format xlsx` or `-m text/csv` supplies an explicit format. `-c gbk` selects
+the input encoding. Use `markitdown --help` or `markitdown --capabilities`
+for installed options and the JSON format list.
+
+| Documents | What is extracted |
+| --- | --- |
+| PDF | Text layer, layout-based lines, headings, aligned tables, links, annotations, form fields, bookmarks and page ranges |
+| DOCX, PPTX, XLSX, XLS | Paragraphs, lists, tables, sheets, slide notes, comments, cached chart or formula values and embedded pictures where available |
+| ODT, ODS, ODP | Text, lists, worksheets, presentations and notes |
+| HTML, XML, RSS, Atom | Headings, lists, links, tables, feeds, record sets and preserved XML |
+| ZIP, EPUB | Nested entries in filename order, book navigation and chapters in spine order |
+| EML, Outlook MSG | Headers, message bodies, inline pictures, attachments and embedded messages |
+| CSV, TSV, JSON, JSONL, NDJSON, YAML, TOML | Tables, structured sections and code blocks |
+| IPYNB | Markdown, fenced source, cell outputs and image attachments |
+| Text, Markdown, SRT, VTT, TeX, RST, AsciiDoc | Text, timed captions and common markup constructs |
+| JPEG, PNG, GIF, WebP, BMP, TIFF, WAV, MP3, M4A | Dimensions, selected image tags, audio properties and metadata |
+
+## Output and images
 
 ```sh
-markitdown input.docx output.md
-markitdown accurate input.pdf output.md
-markitdown --rag input.pdf chunks.json
-markitdown batch balance input_dir output_dir
-cat input.jsonl | markitdown --format jsonl - output.md
+markitdown --debug report.pdf -o report.json
+markitdown --rag --chunk-size 1600 handbook.epub -o chunks.json
+markitdown --provenance-out sources.json meeting.pptx -o meeting.md
+markitdown batch --assets ./incoming ./converted
 ```
 
-Omit the output path to write to stdout. Use `--format` to specify the input
-format, `--provenance-out provenance.json` to save single-file provenance,
-and `--max-temporary-bytes <bytes>` to cap conversion spool storage.
+- `--debug` adds Markdown to the document metadata, warnings, asset inventory
+  and source spans. `--provenance-out` writes just the supporting information.
+  `--rag` returns chunks in reading order. Ranges are half-open UTF-16 offsets
+  into the Markdown string. Concatenating chunk text restores that string.
+- By default embedded images contribute alternative text. Office pictures
+  without a description can use their title or shape name. `--assets` with a
+  file destination writes referenced images into `<destination>.assets/` and
+  reuses identical bytes. For standalone markup this also copies relative
+  raster images inside the input directory. Binary email attachments use
+  generated filenames. Treat them as untrusted files. Existing assets with
+  different content cause an error. `--keep-data-uris` embeds image data
+  directly. Links in documents never trigger network requests.
+- Batch conversion uses separate input and output directories, skips hidden
+  files and symbolic links, and preserves subdirectories. `report.pdf` becomes
+  `report.pdf.md`. A JSON manifest records successes and errors. A failed file
+  produces a nonzero batch exit status without losing other results.
+
+## Optional local recognition
+
+Install [Tesseract](https://tesseract-ocr.github.io/) and its language data.
+For PDF pages also install `pdftoppm` from [Poppler](https://poppler.freedesktop.org/).
+Only `--ocr` uses these programs. OCR processes a local image or the pages of
+a local PDF that lack text. It keeps the original text on other pages.
 
 ```sh
-markitdown --help
-markitdown --capabilities
+markitdown --ocr --ocr-language eng+chi_sim scan.pdf -o scan.md
 ```
 
-### Library usage
-
-Add the library dependency from your consumer directory:
+For speech in local WAV, MP3 and M4A files, install [FFmpeg](https://ffmpeg.org/)
+and [whisper-cli](https://github.com/ggml-org/whisper.cpp), and supply a
+[local model file](https://github.com/ggml-org/whisper.cpp/tree/master/models).
+Transcription is opt-in. The CLI pipes decoded audio to the recognizer and
+removes its temporary text file after reading it. Accuracy depends on the
+recording, model and language.
 
 ```sh
-moon add ZSeanYves/markitdown@0.8.0
+markitdown --transcribe /path/to/ggml-base.bin talk.m4a -o talk.md
 ```
 
-Set `preferred_target = "native"` in `moon.mod` and import
-`ZSeanYves/markitdown/lib` in `moon.pkg`:
+XLSX and ODS use inline HTML for merged cells when feasible. Sheets with links
+or excessive spans fall back to Markdown tables. The XLSX reader skips hidden
+sheets, explicitly hidden rows and columns, and their cell comments. Hidden
+PowerPoint slides are skipped. Visibility is not a redaction mechanism.
+Chart caches and formulas can still refer to hidden data.
+Reading order in complex layouts and mathematical notation is approximate.
+This library does not evaluate macros or formulas, unlock
+encrypted files or generate image descriptions.
+
+## MoonBit library
+
+```sh
+moon add ZSeanYves/markitdown@0.9.0
+```
+
+Use `preferred_target = "native"` in `moon.mod` and add the following to `moon.pkg`.
 
 ```mbt
-async fn convert_example() -> Result[@lib.Output, @lib.ConvertError] {
-  let input = @lib.Input::from_path("document.docx")
-  @lib.convert(input)
+import {
+  "ZSeanYves/markitdown/lib" @md,
+}
+supported_targets = "native"
+```
+
+```mbt
+fn main {
+  let doc = @md.convert_text("<h1>Guide</h1>", name="index.html")
+  println(doc.content)
+  let file = @md.convert_file("book.epub")
+  for chunk in file.chunks(max_chars=1600) {
+    println(chunk.text)
+  }
 }
 ```
+
+`convert_text` and `convert_bytes` are synchronous. `convert_reader` and
+`convert_file` perform asynchronous I/O. All return a `Document` or raise a
+typed `ConvertError`. `name` is a detection hint for memory and reader inputs.
+The library never writes output files. For external assets set
+`images: External("images")` in `Options` and write `doc.assets` yourself.
+Local image reads additionally require `read_local_images=true` on
+`convert_file`. Applications can plug their own page recognizer into
+`doc.with_ocr` or pass their own speech recognizer to `doc.with_transcript`.
+
+The defaults allow 128 MiB of input, 512 MiB of expanded data and
+96 Mi UTF-16 units of Markdown. Readers are buffered within the input limit.
+XLSX worksheets are inflated in blocks. The converter retains cell values
+until it knows the final table width and the links at the end of the sheet.
+Tables are limited to 16 million cells after padding and 16,384 columns.
+These are conversion budgets. Parsers, intermediate structures and OCR can
+use additional memory. When processing untrusted files, also isolate the
+process and bound memory, time and network access in the host.
+
+## Development
+
+```sh
+moon check --target native --warn-list +73 --deny-warn
+moon test --target native
+moon test --target native --release
+moon info
+moon fmt --check
+moon fmt --check tools/acceptance.mbtx
+moon install ./ --bin _build/bin
+moon run --target native tools/acceptance.mbtx -- _build/bin/markitdown samples
+```
+
+The external quality corpus is optional. The checked-in test fixtures and
+showcase documents have their own
+[provenance and licenses](https://github.com/moonbit-community/markitdown/blob/main/samples/README.md).
+The implementation uses [MoonBit core](https://github.com/moonbitlang/core)
+for archive access, I/O and CLI parsing. [pdflite](https://github.com/moonbitlang/pdflite)
+supplies PDF graphics state, font decoding and glyph geometry.
+[MoonCCITT](https://github.com/bzdhxj/MoonCCITT) decodes fax and JBIG2
+images for PNG export. Like
+[Microsoft MarkItDown](https://github.com/microsoft/markitdown), this tool
+targets readable content for downstream processing.
+
+Apache-2.0. See [LICENSE](LICENSE) and the Unicode data [notice](NOTICE).

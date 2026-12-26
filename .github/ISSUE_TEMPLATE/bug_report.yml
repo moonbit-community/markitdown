@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: Project/toolchain version
-      description: Include markitdown-mb, MoonBit and target versions.
+      description: Include the output of markitdown --version and moon version --all.
     validations:
       required: true
   - type: input
@@ -32,7 +32,7 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: Paste stable error codes, route/provenance and relevant logs.
+      description: Include relevant warnings or errors. Remove sensitive data from logs and metadata.
   - type: dropdown
     id: target
     attributes:
@@ -40,9 +40,6 @@ body:
       options:
         - Linux x86_64 native
         - macOS arm64 native
-        - wasm
-        - wasm-gc
-        - js
         - Other
     validations:
       required: true

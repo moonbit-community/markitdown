@@ -21,9 +21,6 @@ env:
 jobs:
   core:
     name: MoonBit core (${{ matrix.os }})
-    defaults:
-      run:
-        working-directory: next
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -55,7 +52,9 @@ jobs:
       - name: Generate Native interfaces
         run: moon info
       - name: Verify formatting
-        run: moon fmt --check
+        run: |
+          moon fmt --check
+          moon fmt --check tools/acceptance.mbtx
       - name: Verify generated files
         run: git diff --exit-code
       - name: Check product acceptance script
@@ -71,4 +70,4 @@ jobs:
       - name: Install CLI into a clean directory
         run: moon install ./ --bin "$RUNNER_TEMP/bin"
       - name: Test installed CLI, real documents and standalone consumer
-        run: moon run --target native tools/acceptance.mbtx -- "$RUNNER_TEMP/bin/markitdown" ../samples
+        run: moon run --target native tools/acceptance.mbtx -- "$RUNNER_TEMP/bin/markitdown" samples
