@@ -9,6 +9,14 @@ test "unrecognized mail headers survive together with the message body" {
 }
 
 ///|
+test "a whitespace-only MIME separator preserves the first paragraph and folded headers" {
+  let raw = b"Subject: A\r\n folded subject\r\n \t\r\nFirst line: text.\r\n\r\nSecond line."
+  let doc = @lib.convert_bytes(raw, name="folded.eml")
+  inspect(doc.metadata["subject"], content="A folded subject")
+  assert_true(doc.content.contains("First line: text.\n\nSecond line."))
+}
+
+///|
 test "MIME decoding, alternatives and forwarded messages with the same subject field" {
   let raw =
     #|Subject: =?UTF-8?Q?Monthly_=E2=9C=93?=

@@ -17,6 +17,62 @@ fn pdf(objects : Array[Bytes]) -> Bytes {
 }
 
 ///|
+test "PDF font maps with radical glyphs yield searchable Chinese and preserve full-width punctuation" {
+  let cmap = @utf8.encode(
+    (
+      #|/CIDInit /ProcSet findresource begin
+      #|12 dict begin
+      #|begincmap
+      #|1 begincodespacerange
+      #|<0000> <FFFF>
+      #|endcodespacerange
+      #|8 beginbfchar
+      #|<0001> <5E38>
+      #|<0002> <2EC5>
+      #|<0003> <2F42>
+      #|<0004> <6863>
+      #|<0005> <FF01>
+      #|<0006> <7B2C>
+      #|<0007> <0031>
+      #|<0008> <2EDA>
+      #|endbfchar
+      #|endcmap
+      #|end end
+      #|
+    ),
+  )
+  let ops = b"BT /F1 12 Tf 10 100 Td <00010002000300040005> Tj 0 94 Td <000600070008> Tj ET\n"
+  let data = pdf([
+    b"<< /Type /Catalog /Pages 2 0 R >>",
+    b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
+    b"<< /Type /Font /Subtype /Type0 /BaseFont /Test /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
+    @utf8.encode("<< /Length \{cmap.length()} >>\nstream\n") +
+    cmap +
+    b"endstream",
+    @utf8.encode("<< /Length \{ops.length()} >>\nstream\n") + ops + b"endstream",
+    b"<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Test /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 8 0 R >>",
+    b"<< /Type /FontDescriptor /FontName /Test /Flags 4 /FontBBox [0 0 1000 1000] /Ascent 900 /Descent -100 /CapHeight 900 /ItalicAngle 0 /StemV 80 >>",
+  ])
+  inspect(@lib.convert_bytes(data).content, content="常见文档！")
+}
+
+///|
+test "vertical Japanese columns read top down and right to left without ToUnicode" {
+  let ops = b"BT /F1 14 Tf 200 160 Td <034B034D034F> Tj -30 0 Td <0CD40E8A07A0> Tj ET\n"
+  let data = pdf([
+    b"<< /Type /Catalog /Pages 2 0 R >>",
+    b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 220] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    b"<< /Type /Font /Subtype /Type0 /BaseFont /Test /Encoding /Identity-V /DescendantFonts [6 0 R] >>",
+    @utf8.encode("<< /Length \{ops.length()} >>\nstream\n") + ops + b"endstream",
+    b"<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Test /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 0 >> /FontDescriptor 7 0 R >>",
+    b"<< /Type /FontDescriptor /FontName /Test /Flags 4 /FontBBox [0 0 1000 1000] /Ascent 900 /Descent -100 /CapHeight 900 /ItalicAngle 0 /StemV 80 >>",
+  ])
+  inspect(@lib.convert_bytes(data).content, content="あいう\n\n日本語")
+}
+
+///|
 async test "a page with only annotations retains forms, links and outlines after OCR" {
   let data = pdf([
     b"<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>", b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",

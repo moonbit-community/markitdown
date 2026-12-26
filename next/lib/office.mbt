@@ -94,19 +94,31 @@ fn enabled(value : String) -> Bool {
 }
 
 ///|
-fn Part::image(self : Part, el : @xml.Element) -> String raise ConvertError {
-  let description = match el.find("docPr") {
-    Some(props) => attr(props, "descr")
-    None =>
-      match el.find("cNvPr") {
-        Some(props) => attr(props, "descr")
-        None => ""
-      }
+/// Some producers fill image descriptions and shape names with the local
+/// path on the author's computer. Never use that path as a caption.
+fn picture_label(props : @xml.Element?, key : String) -> String {
+  guard props is Some(el) else { return "" }
+  let value = compact(attr(el, key))
+  if value.contains("\\") || value.has_prefix("/") || value.has_prefix("file:") {
+    return ""
   }
-  let alt = if description.contains(":\\") || description.has_prefix("/") {
-    ""
-  } else {
+  value
+}
+
+///|
+fn Part::image(self : Part, el : @xml.Element) -> String raise ConvertError {
+  let props = match el.find("docPr") {
+    Some(_) as found => found
+    None => el.find("cNvPr")
+  }
+  let description = picture_label(props, "descr")
+  let title = picture_label(props, "title")
+  let alt = if !description.is_empty() {
     description
+  } else if !title.is_empty() {
+    title
+  } else {
+    picture_label(props, "name")
   }
   let id = match el.find("blip") {
     Some(blip) => blip.get_attr("r:embed").unwrap_or(attr(blip, "r:link"))
@@ -123,11 +135,8 @@ fn Part::image(self : Part, el : @xml.Element) -> String raise ConvertError {
     return image_link(alt, rel.target)
   }
   let image = self.book.image(rel.target, alt)
-  if el.find("docPr") is Some(props) &&
-    props.get_attr("title") is Some(title) &&
-    title != "" &&
-    title != alt {
-    return image + "\n*" + compact(title) + "*"
+  if title != "" && title != alt {
+    return image + "\n*" + title + "*"
   }
   image
 }

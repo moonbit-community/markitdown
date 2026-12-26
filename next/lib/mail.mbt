@@ -160,17 +160,34 @@ priv struct MimePart {
 }
 
 ///|
+/// Tolerate stray spaces on the separator line. Searching for the next
+/// double newline instead would silently consume the first paragraph.
+fn mail_boundary(head : BytesView) -> (Int32, Int32) raise ConvertError {
+  let mut start = 0
+  let mut blank = true
+  for i, byte in head {
+    match byte {
+      b'\n' => {
+        if blank {
+          return (start, i + 1)
+        }
+        start = i + 1
+        blank = true
+      }
+      b'\r' | b' ' | b'\t' => ()
+      _ => blank = false
+    }
+  }
+  if head.find(b":") is None {
+    return (0, 0)
+  }
+  raise Invalid("missing MIME header boundary")
+}
+
+///|
 fn parse_part(bytes : BytesView) -> MimePart raise ConvertError {
   let head = bytes[:65536]
-  let (length, offset) = match (head.find(b"\r\n\r\n"), head.find(b"\n\n")) {
-    _ if head.has_prefix(b"\r\n") => (0, 2)
-    _ if head.has_prefix(b"\n") => (0, 1)
-    (Some(n), Some(m)) if n > m => (m, m + 2)
-    (Some(n), _) => (n, n + 4)
-    (_, Some(m)) => (m, m + 2)
-    _ if head.find(b":") is None => (0, 0)
-    _ => raise Invalid("missing MIME header boundary")
-  }
+  let (length, offset) = mail_boundary(head)
   let fields = Map([])
   let mut key = ""
   for line in @utf8.decode_lossy(head[:length]).split("\n") {

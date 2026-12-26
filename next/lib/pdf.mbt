@@ -14,7 +14,8 @@ fn PdfLine::aligned(self : PdfLine, other : PdfLine) -> Bool {
 ///|
 fn page_number(s : String) -> Bool {
   lexmatch s[:] {
-    re"^([Pp]age +)?[0-9]+( +of +[0-9]+)?$" => true
+    re"^([Pp]age +[0-9]+( +of +[0-9]+)?|[0-9]+ +of +[0-9]+|第 *[0-9]+ *[页頁]|- *[0-9]+ *-|[0-9]+ */ *[0-9]+)$" =>
+      true
     _ => false
   }
 }
@@ -40,7 +41,11 @@ fn pdf_text(
     let text = line.cells.join("  ")
     i += 1
     if line.margin &&
-      (repeated.get(text).unwrap_or(0) >= 3 || page_number(text)) &&
+      (
+        repeated.get(text).unwrap_or(0) >= 3 ||
+        text.all(c => c.is_ascii_digit()) ||
+        line.cells.all(page_number)
+      ) &&
       lines.length() > 1 {
       continue
     }

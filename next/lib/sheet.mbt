@@ -215,6 +215,7 @@ priv struct SheetRows {
   wb : Workbook
   rows : Array[Array[String]]
   positions : Map[Int32, Int32]
+  hidden_rows : Set[Int32]
   mut width : Int32
   mut number : Int32
 }
@@ -229,6 +230,10 @@ fn SheetRows::collect(
     self.number = attr_int(row.get_attr("r"), self.number + 1)
     guard self.number > 0 && self.number <= XLSX_MAX_ROWS else {
       raise Limit("worksheet row")
+    }
+    if enabled(attr(row, "hidden")) {
+      self.hidden_rows.insert(self.number)
+      continue
     }
     let cells = row.elements()
     let values = Array(capacity=cells.length())
@@ -259,11 +264,38 @@ fn SheetRows::collect(
 }
 
 ///|
-/// SpreadsheetML stores hyperlinks after the cell data. Use the original
-/// row numbers to apply them after dropping empty rows.
+/// The final XML envelope contains the column definitions and hyperlinks.
+/// Leave blank cells in hidden columns so links, comments and merges
+/// still refer to their original coordinates.
 fn SheetRows::render(self : SheetRows, part : Part) -> Unit raise ConvertError {
   let out = part.book.out
+  let hidden = Set([])
   let mut left = MAX_CELLS
+  for col in part.root.all("col") {
+    guard enabled(attr(col, "hidden")) else { continue }
+    let first = attr_int(col.get_attr("min"), 0)
+    let last = attr_int(col.get_attr("max"), 0)
+    guard first >= 1 && first <= last && last <= MAX_COLS else {
+      raise Invalid("hidden column range")
+    }
+    left -= last - first + 1
+    guard left >= 0 else { raise Limit("worksheet column ranges") }
+    for i in (first - 1)..<last {
+      hidden.insert(i)
+    }
+  }
+  if !hidden.is_empty() {
+    for row in self.rows {
+      for i in 0..<row.length() {
+        if hidden.contains(i) {
+          row[i] = ""
+        }
+      }
+      while row.last() == Some("") {
+        ignore(row.pop())
+      }
+    }
+  }
   for info in part.root.all("hyperlink") {
     guard cell_range(attr(info, "ref")) is Some(area) else { continue }
     for r in area.top..<=area.bottom {
@@ -299,6 +331,11 @@ fn SheetRows::render(self : SheetRows, part : Part) -> Unit raise ConvertError {
     let authors = comments.all("author").map(item => item.text())
     let lines = []
     for comment in comments.all("comment") {
+      let address = attr(comment, "ref")
+      if cell_address(address) is Some((r, c)) &&
+        (self.hidden_rows.contains(r) || hidden.contains(c)) {
+        continue
+      }
       let author = authors
         .get(attr_int(comment.get_attr("authorId"), -1))
         .unwrap_or("")
@@ -312,7 +349,7 @@ fn SheetRows::render(self : SheetRows, part : Part) -> Unit raise ConvertError {
       } else {
         value.strip_prefix(author + ":").unwrap_or(value).trim_start()
       }
-      lines.push("- " + attr(comment, "ref") + label + ": " + body.to_owned())
+      lines.push("- " + address + label + ": " + body.to_owned())
     }
     if !lines.is_empty() {
       out.block("### Comments")
@@ -366,6 +403,7 @@ fn Workbook::sheet(
     wb: self,
     rows: [],
     positions: Map([]),
+    hidden_rows: Set([]),
     width: 0,
     number: 0,
   }

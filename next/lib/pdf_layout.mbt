@@ -20,7 +20,9 @@ priv struct PageText {
 priv enum FontFallback {
   Default
   GBK
-  AdobeLatin(japanese~ : Bool)
+  Japan1
+  CidTable(Array[Int32])
+  Korea1
 }
 
 ///|
@@ -75,10 +77,8 @@ fn PdfFontCache::read(
   let text = if self.characters.get(code) is Some(s) {
     s
   } else {
-    let text = if self.fallback is AdobeLatin(japanese~) &&
-      code >= 1 &&
-      code <= 95 {
-      adobe_latin(code, japanese~)
+    let text = if self.fallback.lookup(code) is Some(value) {
+      pdf_glyph_text(value)
     } else {
       let entry = state.content_text_glyph_entry(
         state.text_state.current_font,
@@ -105,8 +105,10 @@ fn font_fallback(font : @pdf.PdfFont) -> FontFallback {
         return Default
       }
       match info.ordering {
-        b"Japan1" => AdobeLatin(japanese=true)
-        b"GB1" | b"CNS1" | b"Korea1" => AdobeLatin(japanese=false)
+        b"Japan1" => Japan1
+        b"GB1" => CidTable(@cmapdata.pdf_text_gb1_unicode_table)
+        b"CNS1" => CidTable(@cmapdata.pdf_text_cns1_unicode_table)
+        b"Korea1" => Korea1
         _ => Default
       }
     }
@@ -137,29 +139,80 @@ fn font_fallback(font : @pdf.PdfFont) -> FontFallback {
 }
 
 ///|
-/// The initial Latin ranges of Adobe's four CID collections begin at
-/// CID 1. Japan1 substitutes four characters in this range.
-fn adobe_latin(code : Int32, japanese~ : Bool) -> String {
-  let cp = if japanese {
-    match code {
-      61 => 0xa5
-      93 => 0xa6
-      94 => 0x7d
-      95 => 0x303
-      _ => code + 31
+/// Identity-H/V encodes CIDs, not Unicode. If a font omits ToUnicode,
+/// use its registered Adobe character collection from pdflite.
+fn FontFallback::lookup(self : FontFallback, code : Int32) -> String? {
+  match self {
+    Japan1 => {
+      let ranges = @cmapdata.pdf_text_japan1_codepoint_ranges
+      if ranges.binary_search_by(r => code.clamp(min=r.0, max=r.1) - code)
+        is Ok(i) {
+        let (first, _, cp) = ranges[i]
+        return Some((cp + code - first).unsafe_to_char().to_string())
+      }
+      let sequences = @cmapdata.pdf_text_japan1_codepoint_sequence_table
+      if sequences.binary_search_by(entry => entry.0.compare(code)) is Ok(i) {
+        return Some(
+          String::from_array(sequences[i].1.map(c => c.unsafe_to_char())),
+        )
+      }
+      Some("\ufffd")
     }
-  } else {
-    code + 31
+    CidTable(table) => {
+      let cp = table.get(code).unwrap_or(0)
+      Some(if cp == 0 { "\ufffd" } else { cp.unsafe_to_char().to_string() })
+    }
+    Korea1 if code >= 1 && code <= 95 =>
+      Some((code + 31).unsafe_to_char().to_string())
+    _ => None
   }
-  cp.unsafe_to_char().to_string()
 }
 
 ///|
-/// Fold presentation ligatures and Kangxi radicals without changing
+/// Some Chinese fonts share glyphs between radicals and ordinary characters.
+/// The supplement entries in Unicode CJKRadicals.txt have no general
+/// compatibility decomposition. See NOTICE for the data source.
+let pdf_radicals : Map[String, String] = {
+  "⺦": "丬",
+  "⺰": "纟",
+  "⻅": "见",
+  "⻈": "讠",
+  "⻉": "贝",
+  "⻋": "车",
+  "⻐": "钅",
+  "⻓": "长",
+  "⻔": "门",
+  "⻙": "韦",
+  "⻚": "页",
+  "⻛": "风",
+  "⻜": "飞",
+  "⻠": "饣",
+  "⻢": "马",
+  "⻥": "鱼",
+  "⻦": "鸟",
+  "⻧": "卤",
+  "⻨": "麦",
+  "⻩": "黄",
+  "⻪": "黾",
+  "⻬": "齐",
+  "⻫": "斉",
+  "⻮": "齿",
+  "⻭": "歯",
+  "⻰": "龙",
+  "⻯": "竜",
+  "⻳": "龟",
+  "⻲": "亀",
+}
+
+///|
+/// Fold presentation ligatures and radicals without changing
 /// superscripts, circled numbers or full-width punctuation in the source.
 fn pdf_glyph_text(text : String) -> String {
   guard text.length() == 1 else { return text }
   let c = text[0].to_int()
+  if c >= 0x2e80 && c <= 0x2eff {
+    return pdf_radicals.get(text).unwrap_or(text)
+  }
   if (c >= 0x2f00 && c <= 0x2fd5) || (c >= 0xfb00 && c <= 0xfb06) {
     if @decomposition.get_compat_decomposition(c.unsafe_to_char())
       is Some(chars) {
@@ -278,6 +331,7 @@ fn PageText::collect(
       Op_Tj(_) | Op_TJ(_) | Op_quote(_) | Op_double_quote(_, _, _) => {
         let ts = state.text_state
         let font = ts.current_font
+        let vertical_font = font.content_is_vertical()
         let placed = ts.content_apply_text_op(font, state.ctm, op)
         self.budget -= placed.glyphs.length()
         guard self.budget >= 0 else { raise SoftError("PDF page complexity") }
@@ -302,6 +356,15 @@ fn PageText::collect(
             glyph.text_matrix,
           )
           let em = (ts.font_size * m.d.abs().max(m.c.abs())).abs().max(1.0)
+          if vertical_font {
+            // Place a column in reading order along the x axis. The
+            // rightmost column comes first. The direction of the advance
+            // depends on whether the font supplied vertical metrics.
+            let x = if glyph.advance_y > 0.0 { m.f } else { -m.f }
+            let end = x + (m.d * glyph.advance_y).abs()
+            self.rotated.push({ x, y: m.e, end, em, text, })
+            continue
+          }
           let vertical = m.b.abs() > m.a.abs()
           let scale = if vertical { m.b } else { m.a }
           let sign = if scale < 0.0 { -1.0 } else { 1.0 }

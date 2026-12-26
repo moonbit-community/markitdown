@@ -28,6 +28,29 @@ test "Word parts shared between sections are read once in their own scope" {
 }
 
 ///|
+test "unlabelled Word pictures use the shape name without exposing local filenames" {
+  let doc = @lib.convert_bytes(
+    archive([
+      (
+        "word/document.xml",
+        (
+          #|<document xmlns:r="r"><body>
+          #|<p><drawing><docPr name="Picture 1" descr="C:\private\photo.png"/><blip r:embed="a"/></drawing></p>
+          #|<p><drawing><docPr name="/home/user/file.png" title="Overview"/><blip r:embed="a"/></drawing></p>
+          #|</body></document>
+        ),
+      ),
+      (
+        "word/_rels/document.xml.rels", "<Relationships><Relationship Id='a' Type='image' Target='media/pic.png'/></Relationships>",
+      ),
+      ("word/media/pic.png", "data"),
+    ]),
+  )
+  inspect(doc.content, content="Picture 1\n\nOverview")
+  assert_eq(doc.assets.length(), 0)
+}
+
+///|
 test "Word source ranges include list items and notes use their own relationships" {
   let doc = @lib.convert_bytes(
     archive([
@@ -86,8 +109,19 @@ test "XLSX respects worksheet order, visibility, the Excel leap day and sparse a
       (
         "xl/s.xml",
         (
-          #|<worksheet><sheetData><row><c r="A2" s="1"><v>60</v></c><c r="C2" t="inlineStr"><is><t>Third</t></is></c></row><row><c r="A3" s="1"><v>61</v></c><c r="B3"><f>A2+1</f></c></row></sheetData></worksheet>
+          #|<worksheet><cols><col min="2" max="2" hidden="1"/></cols>
+          #|<sheetData>
+          #|<row r="1" hidden="true"><c r="A1"><v>1000</v></c></row>
+          #|<row r="2"><c r="A2" s="1"><v>60</v></c><c r="C2" t="inlineStr"><is><t>Third</t></is></c></row>
+          #|<row r="3"><c r="A3" s="1"><v>61</v></c><c r="B3"><v>2000</v></c><c r="C3"><f>A2+1</f></c></row>
+          #|</sheetData><hyperlinks><hyperlink ref="C2" location="A3"/></hyperlinks></worksheet>
         ),
+      ),
+      (
+        "xl/_rels/s.xml.rels", "<Relationships><Relationship Id='n' Type='comments' Target='notes.xml'/></Relationships>",
+      ),
+      (
+        "xl/notes.xml", "<comments><comment ref='A1'><text>hidden</text></comment><comment ref='B3'><text>also hidden</text></comment><comment ref='C3'><text>visible</text></comment></comments>",
       ),
     ]),
   )
@@ -96,9 +130,13 @@ test "XLSX respects worksheet order, visibility, the Excel leap day and sparse a
     content=(
       #|## Visible
       #|
-      #|| 1900-02-29 |  | Third |
+      #|| 1900-02-29 |  | [Third](#A3) |
       #|| --- | --- | --- |
-      #|| 1900-03-01 | =A2+1 |  |
+      #|| 1900-03-01 |  | =A2+1 |
+      #|
+      #|### Comments
+      #|
+      #|- C3: visible
     ),
   )
 }

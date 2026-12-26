@@ -4,6 +4,10 @@ Convert documents to Markdown with one native executable or a MoonBit library.
 The CLI accepts files, standard input, HTTP(S) URLs and directories. Local
 conversion runs on your machine without Python, Office or a web service.
 
+Version 0.9 introduces a new Native API and a single conversion path.
+When upgrading, remove `--mode`, `--accurate` and `--stream` from CLI calls.
+Update library imports and calls using the [library example](#moonbit-library).
+
 ## Install
 
 Install a [MoonBit toolchain](https://www.moonbitlang.com/download/) with a
@@ -50,7 +54,8 @@ markitdown batch --assets ./incoming ./converted
   and source spans. `--provenance-out` writes just the supporting information.
   `--rag` returns chunks in reading order. Ranges are half-open UTF-16 offsets
   into the Markdown string. Concatenating chunk text restores that string.
-- By default embedded images contribute alternative text. `--assets` with a
+- By default embedded images contribute alternative text. Office pictures
+  without a description can use their title or shape name. `--assets` with a
   file destination writes referenced images into `<destination>.assets/` and
   reuses identical bytes. For standalone markup this also copies relative
   raster images inside the input directory. Binary email attachments use
@@ -85,8 +90,10 @@ markitdown --transcribe /path/to/ggml-base.bin talk.m4a -o talk.md
 ```
 
 XLSX and ODS use inline HTML for merged cells when feasible. Sheets with links
-or excessive spans fall back to Markdown tables. Hidden sheets and slides are
-skipped. Rows and columns hidden inside a visible Excel sheet can still appear.
+or excessive spans fall back to Markdown tables. The XLSX reader skips hidden
+sheets, explicitly hidden rows and columns, and their cell comments. Hidden
+PowerPoint slides are skipped. Visibility is not a redaction mechanism.
+Chart caches and formulas can still refer to hidden data.
 Reading order in complex layouts and mathematical notation is approximate.
 This library does not evaluate macros or formulas, unlock
 encrypted files or generate image descriptions.
@@ -143,6 +150,7 @@ moon test --target native
 moon test --target native --release
 moon info
 moon fmt --check
+moon fmt --check tools/acceptance.mbtx
 moon install ./ --bin _build/bin
 moon run --target native tools/acceptance.mbtx -- _build/bin/markitdown samples
 ```
@@ -157,4 +165,4 @@ images for PNG export. Like
 [Microsoft MarkItDown](https://github.com/microsoft/markitdown), this tool
 targets readable content for downstream processing.
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE) and the Unicode data [notice](NOTICE).

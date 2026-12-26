@@ -32,6 +32,7 @@ import {
   "moonbitlang/pdflite/geometry",
   "moonbitlang/pdflite/reader" @pdfreader,
   "moonbitlang/pdflite/syntax" @pdfsyntax,
+  "moonbitlang/pdflite/text/cmapdata",
   "moonbitlang/x/time",
 }
 
