@@ -35,9 +35,9 @@ or `-c cp932` to select the encoding. Use `markitdown --help` or
 | Documents | What is extracted |
 | --- | --- |
 | PDF | Text layer, layout-based lines, headings, aligned tables, links, annotations, form fields, bookmarks and page ranges |
-| DOCX, PPTX, XLSX, XLS | Paragraphs, lists, tables, sheets, slide notes, comments, cached chart or formula values and embedded pictures where available |
+| DOCX, PPTX, XLSX, XLS | Paragraphs, lists, tables, sheets, slide notes, comments, equations, cached chart or formula values and embedded pictures where available |
 | ODT, ODS, ODP | Text, lists, worksheets, presentations and notes |
-| HTML, XML, RSS, Atom | Headings, lists, links, tables, feeds, record sets and preserved XML |
+| HTML, XML, RSS, Atom | Headings, lists, links, tables, feed summaries and articles, record sets and preserved XML |
 | ZIP, EPUB | Nested entries in filename order, book title, authors, description, navigation and chapters in spine order |
 | EML, Outlook MSG | Headers, message bodies, inline pictures, attachments and embedded messages |
 | CSV, TSV, JSON, JSONL, NDJSON, YAML, TOML | Tables, structured sections and code blocks |
@@ -58,6 +58,10 @@ markitdown batch --assets ./incoming ./converted
   and source spans. `--provenance-out` writes just the supporting information.
   `--rag` returns chunks in reading order. Ranges are half-open UTF-16 offsets
   into the Markdown string. Concatenating chunk text restores that string.
+- Common Word and PowerPoint equations become inline or display math.
+  Fractions, roots, scripts and matrices retain their structure. Complex
+  layout, accents and font styling may be simplified. Spreadsheet formulas
+  use stored results when available and are never evaluated.
 - By default embedded images contribute alternative text. Office pictures
   without a description can use their title or shape name. `--assets` with a
   file destination writes referenced images into `<destination>.assets/` and

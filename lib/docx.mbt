@@ -192,6 +192,7 @@ fn Word::blocks(
           out.block(text)
         }
       }
+      "oMath" | "oMathPara" => out.block(office_math(el))
       "tbl" => {
         let rows = []
         for row in el.elements() {
@@ -326,8 +327,7 @@ fn Word::inline(
         self.references[key] = ()
         buf.write_string("[^\{key}]")
       }
-      "oMath" =>
-        buf.write_string("$" + el.all("t").map(t => t.text()).join("") + "$")
+      "oMath" | "oMathPara" => buf.write_string(office_math(el))
       "AlternateContent" =>
         if child(el, "Choice") is Some(choice) {
           buf.write_string(self.inline(choice, depth + 1))

@@ -71,11 +71,15 @@ fn render_pptx(part : Part) -> Unit raise ConvertError {
 }
 
 ///|
-fn Part::drawing_text(self : Part, el : @xml.Element) -> String {
+fn Part::drawing_text(
+  self : Part,
+  el : @xml.Element,
+) -> String raise ConvertError {
   let text = StringBuilder()
   for run in el.elements() {
     match run.local_name() {
       "br" => text.write_string("  \n")
+      "m" | "oMath" | "oMathPara" => text.write_string(office_math(run))
       "r" | "fld" => {
         let s = field(run, "t")
         let value = if run.find("hlinkClick") is Some(h) {
@@ -109,7 +113,10 @@ fn Part::drawing_text(self : Part, el : @xml.Element) -> String {
 }
 
 ///|
-fn Part::shape_text(self : Part, shape : @xml.Element) -> String {
+fn Part::shape_text(
+  self : Part,
+  shape : @xml.Element,
+) -> String raise ConvertError {
   let lines = []
   for p in shape.all("p") {
     let text = self.drawing_text(p)

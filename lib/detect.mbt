@@ -6,7 +6,7 @@ let formats : Array[String] = [
   "json application/json", "jsonl ndjson application/x-ndjson application/jsonl",
   "yaml yml application/yaml text/yaml", "toml application/toml", "ipynb application/x-ipynb+json",
   "srt application/x-subrip", "vtt text/vtt", "html htm xhtml text/html application/xhtml+xml",
-  "xml rss atom opml svg application/xml text/xml application/rss+xml application/atom+xml image/svg+xml",
+  "xml rss rdf atom opml svg application/xml text/xml application/rss+xml application/rdf+xml application/atom+xml image/svg+xml",
   "tex latex application/x-tex", "rst text/x-rst", "asciidoc adoc asc text/asciidoc",
   "eml mime message/rfc822", "msg application/vnd.ms-outlook", "pdf application/pdf application/x-pdf",
   "zip application/zip application/x-zip-compressed", "epub application/epub+zip",
@@ -83,6 +83,8 @@ fn text_format(s : String, expected : String?) -> String {
   }
   let head = s[:1024].trim_start().to_lower()
   lexmatch head {
+    (re"^<([a-z_][a-z0-9_.\-]*:)?(rss|feed|rdf|svg)[[:space:]/>]", after=_) =>
+      return "xml"
     (
       re"^<(!doctype html|html|head|body|article|main|section|div|h[1-6]|p|table|ul|ol|pre)[[:space:]>]",
       after=_,
@@ -93,9 +95,7 @@ fn text_format(s : String, expected : String?) -> String {
     ) => return "srt"
     _ => ()
   }
-  if head.has_prefix("<?xml") ||
-    head.has_prefix("<rss") ||
-    head.has_prefix("<feed") {
+  if head.has_prefix("<?xml") {
     "xml"
   } else if head.has_prefix("{") || head.has_prefix("[") {
     if head.contains("\"cells\"") && s.contains("\"nbformat\"") {
@@ -236,8 +236,9 @@ fn render_source(
       return kind
     }
     "markdown" | "txt" => out.block(text)
-    "html" => out.block(html_markdown(out, text, None, name~))
-    "xml" => render_xml(out, text)
+    "html" =>
+      out.block(html_markdown(out, text, None, base=web_base(None, Some(name))))
+    "xml" => render_xml(out, text, name)
     "csv" | "tsv" => render_delimited(out, text, format)
     "json" | "jsonl" | "yaml" | "toml" | "ipynb" => {
       let start = out.length

@@ -6,38 +6,36 @@ priv struct Html {
 }
 
 ///|
+fn web_base(parent : @url.Url?, value : String?) -> @url.Url? {
+  guard value is Some(href) && !href.trim().is_empty() else { return parent }
+  let reference = @url.parse(href.trim()) catch { _ => return parent }
+  let url = match parent {
+    Some(base) => base.resolve_reference(reference)
+    None => reference
+  }
+  if url.scheme is Some("http" | "https") && url.userinfo is None {
+    Some(url)
+  } else {
+    parent
+  }
+}
+
+///|
 fn html_markdown(
   out : Writer,
   source : String,
   image : ((String, String) -> String raise ConvertError)?,
-  name~ : String = "",
+  base~ : @url.Url? = None,
 ) -> String raise ConvertError {
   let doc = @html.parse(source)
   if (doc.find("title") catch { _ => None }) is Some(title) &&
     !out.metadata.contains("title") {
     out.metadata["title"] = compact(title.text())
   }
-  let mut base = if name.has_prefix("http://") || name.has_prefix("https://") {
-    Some(@url.parse(name)) catch {
-      _ => None
-    }
+  let base = if (doc.find("base[href]") catch { _ => None }) is Some(el) {
+    web_base(base, el.get_attr("href"))
   } else {
-    None
-  }
-  if (doc.find("base[href]") catch { _ => None }) is Some(el) &&
-    el.get_attr("href") is Some(href) &&
-    (Some(@url.parse(href)) catch { _ => None }) is Some(url) {
-    let candidate = if base is Some(origin) {
-      origin.resolve_reference(url)
-    } else {
-      url
-    }
-    if candidate.scheme is Some("http" | "https") {
-      base = Some(candidate)
-    }
-  }
-  if base is Some(url) && url.userinfo is Some(_) {
-    base = None
+    base
   }
   let html : Html = { out, image, base, }
   // Prefer the page's declared content over site-wide navigation. Preserve
@@ -72,10 +70,20 @@ fn visible_main(elem : @html.Element) -> Bool {
 }
 
 ///|
-fn Html::resolve(self : Html, raw : String) -> String {
-  guard self.base is Some(base) && !raw.trim().is_empty() else { return raw }
+fn web_reference(base : @url.Url?, raw : String) -> String {
+  guard base is Some(base) && !raw.trim().is_empty() else { return raw }
   let url = @url.parse(raw.trim()) catch { _ => return raw }
   base.resolve_reference(url).to_string()
+}
+
+///|
+/// XHTML fragments in feeds and e-books can use namespace prefixes.
+fn html_tag(el : @html.Element) -> String {
+  let name = el.name()
+  match name.after(":") {
+    Some(tag) => tag.to_owned()
+    None => name
+  }
 }
 
 ///|
@@ -119,7 +127,7 @@ fn Html::children(
         compact(text)
       }
       Element(el) => {
-        let tag = el.name()
+        let tag = html_tag(el)
         if tag
           is ("head"
           | "script"
@@ -176,7 +184,12 @@ fn Html::children(
           | "details"
           | "summary"
           | "form")
-        self.element(el, tag, depth + 1)
+        let scope = if el.get_attr("xml:base") is Some(href) {
+          { ..self, base: web_base(self.base, Some(href)), }
+        } else {
+          self
+        }
+        scope.element(el, tag, depth + 1)
       }
       _ => continue
     }
@@ -203,9 +216,16 @@ fn Html::element(
     "hr" => return "---"
     "img" => {
       let alt = el.get_attr("alt").unwrap_or(el.get_attr("title").unwrap_or(""))
-      let src = el
-        .get_attr("src")
-        .unwrap_or(el.get_attr("data-src").unwrap_or(""))
+      let src = el.get_attr("src").unwrap_or("").trim().to_owned()
+      let src = if src.is_empty() ||
+        (
+          self.out.options.images is AltText &&
+          src[:11].to_lower() == "data:image/"
+        ) {
+        el.get_attr("data-src").unwrap_or(src)
+      } else {
+        src
+      }
       if src[:11].to_lower().has_prefix("data:image/") {
         if self.out.options.images is AltText {
           return compact(alt)
@@ -225,13 +245,13 @@ fn Html::element(
       if self.image is Some(resolve) {
         return resolve(src, alt)
       }
-      return image_link(alt, self.resolve(src))
+      return image_link(alt, web_reference(self.base, src))
     }
     "pre" => {
       let mut lang = ""
       for child in el.children() {
         if child is Element(code) &&
-          code.name() == "code" &&
+          html_tag(code) == "code" &&
           code.get_attr("class") is Some(classes) {
           for name in classes.split(" ") {
             if name.strip_prefix("language-") is Some(value) {
@@ -256,7 +276,7 @@ fn Html::element(
   if tag == "a" {
     return link(
       body,
-      self.resolve(el.get_attr("href").unwrap_or("")),
+      web_reference(self.base, el.get_attr("href").unwrap_or("")),
       title=el.get_attr("title").unwrap_or(""),
     )
   }
@@ -293,10 +313,10 @@ fn Html::list(
   depth : Int32,
 ) -> String raise ConvertError {
   let lines = []
-  let ordered = el.name() == "ol"
+  let ordered = html_tag(el) == "ol"
   let mut number = attr_int(el.get_attr("start"), 1)
   for child in el.children() {
-    guard child is Element(li) && li.name() == "li" && !html_hidden(li) else {
+    guard child is Element(li) && html_tag(li) == "li" && !html_hidden(li) else {
       continue
     }
     let body = self.children(li.children(), depth)
@@ -328,12 +348,12 @@ fn Html::table(
   let tr : Array[@html.Element] = []
   for child in el.children() {
     guard child is Element(part) && !html_hidden(part) else { continue }
-    match part.name() {
+    match html_tag(part) {
       "caption" => caption = compact(part.text())
       "tr" => tr.push(part)
       "thead" | "tbody" | "tfoot" =>
         for item in part.children() {
-          if item is Element(row) && row.name() == "tr" {
+          if item is Element(row) && html_tag(row) == "tr" {
             tr.push(row)
           }
         }
@@ -348,7 +368,7 @@ fn Html::table(
     let values = []
     for part in row.children() {
       guard part is Element(cell) &&
-        cell.name() is ("td" | "th") &&
+        html_tag(cell) is ("td" | "th") &&
         !html_hidden(cell) else {
         continue
       }

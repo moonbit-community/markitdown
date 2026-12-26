@@ -1,4 +1,54 @@
 ///|
+test "Word equations preserve nested structure and distinguish inline and display math" {
+  let src =
+    #|<document xmlns:m="m"><body>
+    #|<p><r><t>Given </t></r><m:oMath><m:sSubSup><m:e><m:r><m:t>𝑥</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSubSup></m:oMath></p>
+    #|<p><m:oMathPara><m:oMath><m:f>
+    #|<m:num><m:rad><m:deg><m:r><m:t>3</m:t></m:r></m:deg><m:e><m:r><m:t>a</m:t></m:r></m:e></m:rad></m:num>
+    #|<m:den><m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e><m:r><m:t>b+c</m:t></m:r></m:e></m:d></m:den>
+    #|</m:f><m:r><m:t>=5%</m:t></m:r></m:oMath></m:oMathPara></p>
+    #|<m:oMathPara><m:oMath><m:m>
+    #|<m:mr><m:e><m:r><m:t>1</m:t></m:r></m:e><m:e><m:r><m:t>2</m:t></m:r></m:e></m:mr>
+    #|<m:mr><m:e><m:r><m:t>3</m:t></m:r></m:e><m:e><m:r><m:t>4</m:t></m:r></m:e></m:mr>
+    #|</m:m></m:oMath></m:oMathPara><m:oMath/>
+    #|</body></document>
+  let doc = @lib.convert_bytes(archive([("word/document.xml", src)]))
+  inspect(
+    doc.content,
+    content=(
+      #|Given $x_{i}^{2}$
+      #|
+      #|$$\frac{\sqrt[3]{a}}{\left[b+c\right]}=5\%$$
+      #|
+      #|$$\begin{matrix}1 & 2 \\ 3 & 4\end{matrix}$$
+    ),
+  )
+}
+
+///|
+test "PowerPoint math uses the equation in the drawing, once" {
+  let src =
+    #|<sld xmlns:a14="a14" xmlns:m="m"><spTree><sp><txBody><p>
+    #|<r><t>Total </t></r><a14:m><m:oMath><m:nary>
+    #|<m:naryPr><m:chr m:val="∑"/></m:naryPr>
+    #|<m:sub><m:r><m:t>i=1</m:t></m:r></m:sub><m:sup><m:r><m:t>n</m:t></m:r></m:sup>
+    #|<m:e><m:r><m:t>i</m:t></m:r></m:e></m:nary></m:oMath></a14:m>
+    #|</p></txBody></sp></spTree></sld>
+  let doc = @lib.convert_bytes(
+    archive([
+      (
+        "ppt/presentation.xml", "<presentation xmlns:r='r'><sldIdLst><sldId r:id='s'/></sldIdLst></presentation>",
+      ),
+      (
+        "ppt/_rels/presentation.xml.rels", "<Relationships><Relationship Id='s' Type='slide' Target='slide.xml'/></Relationships>",
+      ),
+      ("ppt/slide.xml", src),
+    ]),
+  )
+  inspect(doc.content, content="## Slide 1\n\nTotal $\\sum_{i=1}^{n} i$")
+}
+
+///|
 test "Word parts shared between sections are read once in their own scope" {
   let doc = @lib.convert_bytes(
     archive([

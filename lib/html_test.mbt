@@ -50,6 +50,25 @@ test "HTML links, unsafe schemes and untrusted image input" {
 }
 
 ///|
+test "HTML lazy images prefer an external URL unless retaining embedded bytes" {
+  let source =
+    #|<p><img src=" " data-src="a.jpg" alt="A"></p>
+    #|<p><img src="b.jpg" data-src="other" alt="B"></p>
+    #|<p><img src="data:image/gif;base64,R0lGODlhAQABAAAAAA==" data-src="c.jpg" alt="C"></p>
+  let doc = @lib.convert_text(source, name="page.html")
+  inspect(doc.content, content="![A](a.jpg)\n\n![B](b.jpg)\n\n![C](c.jpg)")
+  let embedded = @lib.convert_text(source, name="page.html", options={
+    ..@lib.Options::default(),
+    images: Inline,
+  })
+  assert_true(
+    embedded.content.contains(
+      "![C](data:image/gif;base64,R0lGODlhAQABAAAAAA==)",
+    ),
+  )
+}
+
+///|
 test "HTML article links resolve against the response URL and base element" {
   let doc = @lib.convert_text(
     "<html><head><base href='../docs/'></head><body><nav>Skip</nav><main><h1>Doc</h1><a href='intro#new'>Start</a><img src='/img.png' alt='Demo'></main><footer>Skip</footer></body></html>",
