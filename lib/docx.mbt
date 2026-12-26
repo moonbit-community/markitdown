@@ -17,6 +17,25 @@ fn word_value(parent : @xml.Element, tag : String) -> String {
 }
 
 ///|
+/// Text boxes have their own paragraphs. Once a paragraph or box is
+/// selected, its renderer owns everything up to its closing tag.
+fn outermost_elements(
+  parent : @xml.Element,
+  tag : String,
+) -> Array[@xml.Element] {
+  let mut end = 0
+  parent
+  .all(tag)
+  .filter(el => {
+    if el.start() < end {
+      return false
+    }
+    end = el.end()
+    true
+  })
+}
+
+///|
 fn Part::word_part(
   self : Part,
   role : String,
@@ -71,8 +90,7 @@ fn render_docx(part : Part) -> Unit raise ConvertError {
         for item in notes_doc.part.root.all(tag) {
           let key = tag + "-" + attr(item, "w:id")
           if doc.references.contains(key) {
-            let body = item
-              .all("p")
+            let body = outermost_elements(item, "p")
               .map(p => notes_doc.inline(p, 0))
               .join("\n    ")
             let author = attr(item, "w:author")
@@ -123,8 +141,7 @@ fn Word::margins(
     }
     seen.insert(rel.target)
     let doc = { ..self, part: self.part.book.part(rel.target), }
-    let text = doc.part.root
-      .all("p")
+    let text = outermost_elements(doc.part.root, "p")
       .map(p => doc.inline(p, 0))
       .filter(s => !s.trim().is_empty())
       .join("  \n")
@@ -159,7 +176,8 @@ fn Word::blocks(
         if text.trim().is_empty() {
           continue
         }
-        let style_id = word_value(el, "pStyle")
+        let props = child(el, "pPr")
+        let style_id = props.map(p => word_value(p, "pStyle")).unwrap_or("")
         let style = self.styles
           .get(style_id)
           .unwrap_or(style_id)
@@ -170,11 +188,11 @@ fn Word::blocks(
         } else if style.has_prefix("heading") {
           attr_int(Some(style[7:].to_owned()), 1)
         } else {
-          attr_int(Some(word_value(el, "outlineLvl")), -1) + 1
+          attr_int(props.map(p => word_value(p, "outlineLvl")), -1) + 1
         }
         if level >= 1 && level <= 9 {
           out.block(heading(level, text))
-        } else if self.list_marker(el, style) is Some(marker) {
+        } else if props is Some(p) && self.list_marker(p, style) is Some(marker) {
           if in_list {
             out.append("\n")
             out.append(marker + text)
@@ -209,7 +227,9 @@ fn Word::blocks(
               raise Limit("Word table columns")
             }
             check_shape(rows.length() + 1, cells.length() + span)
-            let text = cell.all("p").map(p => self.inline(p, 0)).join("\n")
+            let text = outermost_elements(cell, "p")
+              .map(p => self.inline(p, 0))
+              .join("\n")
             cells.push(text)
             for _ in 1..<span {
               cells.push("")
@@ -308,11 +328,18 @@ fn Word::inline(
       }
       "hyperlink" =>
         buf.write_string(self.part.hyperlink(self.inline(el, depth + 1), el))
-      "drawing" | "pict" =>
-        if el.find("txbxContent") is Some(box) {
-          buf.write_string(
-            box.all("p").map(p => self.inline(p, depth + 1)).join("\n"),
-          )
+      "drawing" | "pict" => {
+        let boxes = outermost_elements(el, "txbxContent")
+        if !boxes.is_empty() {
+          for box in boxes {
+            let text = outermost_elements(box, "p")
+              .map(p => self.inline(p, depth + 1))
+              .join("\n")
+              .trim()
+            if !text.is_empty() {
+              buf.write_string("\n\{text}\n")
+            }
+          }
         } else {
           let image = self.part.image(el)
           buf.write_string(image)
@@ -322,6 +349,7 @@ fn Word::inline(
             buf.write_char(' ')
           }
         }
+      }
       "footnoteReference" | "endnoteReference" | "commentReference" => {
         let key = tag[:tag.length() - 9].to_owned() + "-" + attr(el, "w:id")
         self.references[key] = ()
@@ -343,7 +371,7 @@ fn Word::inline(
   }
   let text = buf.to_string()
   if depth == 0 {
-    text.trim_end(chars=" ").to_owned()
+    text.trim_start(chars="\n").trim_end(chars=" \n").to_owned()
   } else {
     text
   }

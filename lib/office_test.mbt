@@ -113,6 +113,38 @@ test "unlabelled Word pictures use the shape name without exposing local filenam
 }
 
 ///|
+test "Word text boxes retain boundaries and are read once inside table cells" {
+  let src =
+    #|<document xmlns:w="w"><body>
+    #|<p><r><AlternateContent><Choice><drawing><txbxContent>
+    #|<sdt><sdtContent><p><pPr><pStyle w:val="Heading2"/></pPr><r><t>Author</t></r></p></sdtContent></sdt>
+    #|</txbxContent></drawing></Choice><Fallback><pict><txbxContent><p><r><t>Duplicate</t></r></p></txbxContent></pict></Fallback></AlternateContent></r>
+    #|<r><drawing><txbxContent><p/></txbxContent></drawing></r>
+    #|<r><drawing><group>
+    #|<txbxContent><p><r><t>Abstract</t></r></p></txbxContent>
+    #|<txbxContent><p><r><t>Details</t></r></p></txbxContent>
+    #|</group></drawing></r></p>
+    #|<tbl><tr><tc><p><r><t>A</t></r><r><t>B</t></r><r><pict><txbxContent>
+    #|<p><r><t>Note</t></r></p><p><r><t>More</t></r></p>
+    #|</txbxContent></pict></r><r><t>After</t></r></p></tc></tr></tbl>
+    #|</body></document>
+  let doc = @lib.convert_bytes(archive([("word/document.xml", src)]))
+  inspect(
+    doc.content,
+    content=(
+      #|Author
+      #|
+      #|Abstract
+      #|
+      #|Details
+      #|
+      #|| AB<br>Note<br>More<br>After |
+      #|| --- |
+    ),
+  )
+}
+
+///|
 test "Word source ranges include list items and notes use their own relationships" {
   let doc = @lib.convert_bytes(
     archive([
