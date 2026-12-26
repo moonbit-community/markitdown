@@ -46,7 +46,8 @@ pub fn supported_formats() -> Array[String] {
 
 ///|
 fn extension(name : StringView) -> String {
-  let path = name.before("?").unwrap_or(name)
+  let base = name.before("#").unwrap_or(name)
+  let path = base.before("?").unwrap_or(base)
   path.rev_after(".").unwrap_or("").to_lower().to_owned()
 }
 
@@ -213,7 +214,7 @@ fn render_bytes(
         render_eml(out, data)
         return "eml"
       }
-      render_source(out, decode(data, charset), chosen)
+      render_source(out, decode(data, charset), chosen, name)
     }
   }
 }
@@ -223,11 +224,12 @@ fn render_source(
   out : Writer,
   text : String,
   chosen : String?,
+  name : String,
 ) -> String raise ConvertError {
   let format = text_format(text, chosen)
   match format {
     "markdown" | "txt" => out.block(text)
-    "html" => render_html(out, text, None)
+    "html" => render_html(out, text, None, name~)
     "xml" => render_xml(out, text)
     "csv" | "tsv" => render_delimited(out, text, format)
     "json" | "jsonl" | "yaml" | "toml" | "ipynb" => {

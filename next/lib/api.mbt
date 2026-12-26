@@ -41,7 +41,7 @@ pub fn convert_text(
     ) {
     raise Limit("input bytes")
   }
-  let format = render_source(out, text, hint(name, options.format))
+  let format = render_source(out, text, hint(name, options.format), name)
   out.finish(format)
 }
 

@@ -136,7 +136,13 @@ fn render_pdf(out : Writer, data : Bytes) -> Unit raise ConvertError {
   let mut chars = 0
   for i, page in pages {
     let pictures = if out.options.images is AltText { None } else { Some([]) }
-    let text = PageText::{ glyphs: [], rotated: [], budget: 2000000, pictures, }
+    let text = PageText::{
+      glyphs: [],
+      rotated: [],
+      budget: 2000000,
+      pictures,
+      unmapped: false,
+    }
     let box = doc.parse_rectangle(page.mediabox) catch {
       _ => raise Invalid("PDF page \{i+1} has no valid media box")
     }
@@ -157,6 +163,9 @@ fn render_pdf(out : Writer, data : Bytes) -> Unit raise ConvertError {
     }
     if text.budget < 0 {
       raise Limit("PDF page complexity")
+    }
+    if text.unmapped {
+      out.warn("PDF page \{i+1}: omitted unmapped characters")
     }
     let lines = arrange_lines(text.glyphs, box.min_y, box.max_y)
     lines.append(arrange_lines(text.rotated, box.min_x, box.max_x))
@@ -190,6 +199,7 @@ fn render_pdf(out : Writer, data : Bytes) -> Unit raise ConvertError {
   let extras : PdfExtras = {
     forms: [],
     annotations: [],
+    pages: None,
     left: out.options.max_output_chars,
   }
   for i, (lines, pictures) in content {

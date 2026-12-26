@@ -134,11 +134,18 @@ fn Part::image(self : Part, el : @xml.Element) -> String raise ConvertError {
 
 ///|
 fn Part::hyperlink(self : Part, label : String, el : @xml.Element) -> String {
+  let anchor = el.get_attr("w:anchor")
   if self.rels.get(rid(el)) is Some(rel) && rel.role == "hyperlink" {
+    if anchor is Some(value) && !rel.target.contains("#") {
+      return link(label, rel.target + "#" + value)
+    }
     return link(label, rel.target)
   }
-  if el.get_attr("w:anchor") is Some(anchor) {
-    return link(label, "#" + anchor)
+  if anchor is Some(value) {
+    return link(label, "#" + value)
+  }
+  if el.get_attr("location") is Some(location) {
+    return link(label, "#" + location)
   }
   label
 }

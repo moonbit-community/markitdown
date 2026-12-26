@@ -5,28 +5,13 @@ fn is_url(s : String) -> Bool {
 
 ///|
 fn redirect(url : String, location : String) -> String raise {
-  if is_url(location) {
-    return location
-  }
-  guard url.split_once("://") is Some((scheme, rest)) else {
-    raise CliError("invalid URL")
-  }
-  if location.has_prefix("//") {
-    return "\{scheme}:\{location}"
-  }
-  let host = rest.before("/").unwrap_or(rest)
-  let origin = "\{scheme}://\{host}"
-  if location.has_prefix("/") {
-    return origin + location
-  }
-  if location.before("/").unwrap_or(location).contains(":") {
+  let next = @url.parse(url).resolve_reference(@url.parse(location))
+  guard next.scheme is Some("http" | "https") &&
+    next.host is Some(_) &&
+    next.userinfo is None else {
     raise CliError("unsupported redirect")
   }
-  let path = rest.after("/").unwrap_or("")
-  let path = path.before("?").unwrap_or(path)
-  let base = path.rev_before("/").unwrap_or("")
-  let next = @path.Path("/\{base}/\{location}").normalize()
-  "\{origin}\{next}"
+  next.to_string()
 }
 
 ///|
@@ -51,14 +36,24 @@ async fn convert_url(url : String, options : @lib.Options) -> @lib.Document {
     let mime = reply.headers
       .get(CaseInsensitiveString("Content-Type"))
       .unwrap_or("")
-    let name = if options.format is None &&
-      @lib.format_hint(mime) is Some(kind) &&
-      kind != "txt" {
-      "response." + kind
-    } else {
-      current
+    let (kind, params) = @mime.parse_media_type(mime) catch {
+      _ => ("", Map([]))
     }
-    return @lib.convert_reader(body, name~, options~)
+    let charset = if options.charset is None {
+      params.get("charset")
+    } else {
+      options.charset
+    }
+    let format = if options.format is None && kind != "text/plain" {
+      @lib.format_hint(kind)
+    } else {
+      options.format
+    }
+    return @lib.convert_reader(body, name=current, options={
+      ..options,
+      format,
+      charset,
+    })
   }
   raise CliError("too many HTTP redirects")
 }
@@ -175,6 +170,13 @@ async fn save_assets(dir : String, assets : Array[@lib.Asset]) -> Unit {
 }
 
 ///|
+fn check_sidecar(output : String, path : String, assets~ : Bool) -> Unit raise {
+  guard output != path && !(assets && contains_path(output + ".assets", path)) else {
+    raise CliError("report collides with conversion output: " + path)
+  }
+}
+
+///|
 async fn convert_one(
   config : Settings,
   source : String,
@@ -191,10 +193,12 @@ async fn convert_one(
     raise CliError("input and output must be different files")
   }
   if provenance is Some(path) {
+    guard path != "-" else { raise CliError("provenance needs a filename") }
     let p = safe_target(path)
-    guard p != input && p != output else {
-      raise CliError("provenance must be a separate file")
+    guard p != input else {
+      raise CliError("provenance cannot replace the input")
     }
+    check_sidecar(output, p, assets=config.assets)
   }
   let options = if config.assets {
     guard target != "-" else { raise CliError("--assets needs an output file") }

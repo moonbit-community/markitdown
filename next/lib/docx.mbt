@@ -69,20 +69,32 @@ fn render_docx(part : Part) -> Unit raise ConvertError {
         for item in notes_doc.part.root.all(tag) {
           let key = tag + "-" + attr(item, "w:id")
           if doc.references.contains(key) {
-            notes[key] = item
+            let body = item
               .all("p")
               .map(p => notes_doc.inline(p, 0))
               .join("\n    ")
+            let author = attr(item, "w:author")
+            notes[key] = if author == "" { body } else { author + ": " + body }
           }
         }
       }
     }
+    let comments = []
     for key, _ in doc.references {
       if notes.get(key) is Some(text) {
-        part.book.out.block("[^\{key}]: \{text}")
+        let definition = "[^\{key}]: \{text}"
+        if key.has_prefix("comment-") {
+          comments.push(definition)
+        } else {
+          part.book.out.block(definition)
+        }
       } else {
         part.book.out.warn("Missing note " + key)
       }
+    }
+    if !comments.is_empty() {
+      part.book.out.block("## Comments")
+      part.book.out.block(comments.join("\n\n"))
     }
   }
 }

@@ -130,6 +130,17 @@ fn is_image(format : String) -> Bool {
 
 ///|
 fn image_type(data : BytesView) -> String? {
+  // Preserve Office metafiles as opaque assets. They need a vector
+  // viewer, and are never passed to the raster metadata or OCR readers.
+  if data.length() >= 88 &&
+    data.has_prefix(b"\x01\x00\x00\x00") &&
+    data[40:44] == b" EMF" {
+    return Some("emf")
+  }
+  let wmf = if data.has_prefix(b"\xd7\xcd\xc6\x9a") { data[22:] } else { data }
+  if wmf.length() >= 18 && wmf is [1 | 2, 0, 9, 0, 0, 1 | 3, ..] {
+    return Some("wmf")
+  }
   if data.has_prefix(b"\x00\x00\x00\x0cjP  \r\n\x87\n") {
     return Some("jp2")
   }
@@ -137,6 +148,44 @@ fn image_type(data : BytesView) -> String? {
     return Some("j2c")
   }
   binary_format(data).filter(is_image)
+}
+
+///|
+fn asset_url(prefix : String, name : String) -> String {
+  if prefix.is_empty() {
+    name
+  } else {
+    prefix.trim_end(chars="/").to_owned() + "/" + name
+  }
+}
+
+///|
+fn Writer::charge_asset(self : Writer, size : Int32) -> Unit raise ConvertError {
+  guard size <= self.options.max_expanded_bytes - self.asset_bytes else {
+    raise Limit("embedded asset bytes")
+  }
+  self.asset_bytes += size
+}
+
+///|
+fn Writer::asset(
+  self : Writer,
+  data : Bytes,
+  prefix : String,
+  media_type : String,
+  ext : String,
+) -> String raise ConvertError {
+  if self.asset_urls.get(data) is Some(url) {
+    return url
+  }
+  self.charge_asset(data.length())
+  let number = self.assets.length() + 1
+  let stem = if ext == "bin" { "attachment" } else { "image" }
+  let name = stem + number.to_string().pad_start(2, '0') + "." + ext
+  let url = asset_url(prefix, name)
+  self.assets.push({ name, media_type, data, })
+  self.asset_urls[data] = url
+  url
 }
 
 ///|
@@ -152,18 +201,11 @@ fn Writer::image(
     self.warn("Skipped unsupported embedded image")
     return compact(alt)
   }
-  if self.options.images is External(_) &&
-    self.image_names.get(data) is Some(url) {
-    return image_link(alt, url)
-  }
-  guard data.length() <= self.options.max_expanded_bytes - self.asset_bytes else {
-    raise Limit("embedded image bytes")
-  }
-  self.asset_bytes += data.length()
   let media_type = "image/" + kind
   match self.options.images {
     AltText => compact(alt)
     Inline => {
+      self.charge_asset(data.length())
       guard data.length() <=
         (self.options.max_output_chars - self.length) / 4 * 3 else {
         raise Limit("inline image length")
@@ -171,19 +213,20 @@ fn Writer::image(
       "![\{label_text(alt)}](data:\{media_type};base64,\{@base64.encode(data)})"
     }
     External(prefix) => {
-      let number = self.assets.length() + 1
       let ext = if kind == "jpeg" { "jpg" } else { kind }
-      let name = "image" +
-        (if number < 10 { "0" } else { "" }) +
-        "\{number}.\{ext}"
-      let url = if prefix.is_empty() {
-        name
+      let url = self.asset(data, prefix, media_type, ext)
+      if kind is ("emf" | "wmf") {
+        link(
+          if alt.is_empty() {
+            kind.to_upper() + " image"
+          } else {
+            alt.to_owned()
+          },
+          url,
+        )
       } else {
-        prefix.trim_end(chars="/").to_owned() + "/" + name
+        image_link(alt, url)
       }
-      self.assets.push({ name, media_type, data, })
-      self.image_names[data] = url
-      image_link(alt, url)
     }
   }
 }

@@ -1,7 +1,10 @@
 ----
 import {
+  "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
   "moonbitlang/core/async/process",
+  "moonbitlang/core/async/socket",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
 }
@@ -141,6 +144,13 @@ async fn paths(exe : String, root : String, dir : String) -> Unit {
     is { "format": "docx", "spans": Array([_, ..]), .. },
   )
   let before = @fs.read_binary(out)
+  ignore(
+    cli(
+      exe,
+      [image, out, "--assets", "--provenance-out", out + ".assets/image01.png"],
+      code=1,
+    ),
+  )
   ignore(cli(exe, [image, out, "--max-input-bytes", "1"], code=1))
   assert_eq(@fs.read_binary(out), before)
   assert_true(
@@ -159,7 +169,46 @@ async fn paths(exe : String, root : String, dir : String) -> Unit {
     is { "converted": 1, "failed": 1, .. },
   )
   assert_eq(@fs.read_text(dest + "/name.txt.md"), "Hello 🌙")
+  let nested = dest + "/name.txt.md.assets"
+  @fs.mkdir(nested)
+  let existing = nested + "/image01.png"
+  @fs.write_text(existing, "existing image")
+  ignore(cli(exe, ["batch", "--assets", source, dest, existing], code=1))
+  assert_eq(@fs.read_text(existing), "existing image")
   println("Checked file, pipe, asset, provenance, chunk and batch output")
+}
+
+///|
+async fn web(exe : String) -> Unit {
+  let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
+  defer server.close()
+  let base = "http://\{server.local_addr()}"
+  @async.with_task_group <| group => {
+    group.spawn_bg(no_wait=true) <| () => {
+      server.run_forever() <| ((request, conn) => {
+        match request.path {
+          "/start" =>
+            conn.send_response(302, "Found", extra_headers={
+              "Location": "docs/read",
+            })
+          "/docs/read" => {
+            conn.send_response(200, "OK", extra_headers={
+              "Content-Type": "text/html; charset=gbk",
+            })
+            conn.write(b"<a href='guide'>\xd6\xd0\xce\xc4</a>")
+          }
+          _ => conn.send_response(404, "Not Found")
+        }
+        conn.end_response()
+      })
+    }
+    assert_eq(
+      cli(exe, [base + "/start"]).trim().to_owned(),
+      "[中文](\{base}/docs/guide)",
+    )
+    ignore(cli(exe, [base + "/missing"], code=1))
+  }
+  println("Checked HTTP redirects, encoding, relative URLs and error handling")
 }
 
 ///|
@@ -221,6 +270,7 @@ fn main {
     .to_owned()
   assert_eq(cli(bin, ["--version"]).trim().to_owned(), "markitdown " + version)
   paths(bin, samples + "/fixtures/contracts", dir)
+  web(bin)
   fixtures(bin, samples + "/fixtures")
   showcase(bin, samples + "/showcase")
   consumer(dir, version, args.get(3) == Some("--registry"))

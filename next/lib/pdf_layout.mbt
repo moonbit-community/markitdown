@@ -13,6 +13,145 @@ priv struct PageText {
   rotated : Array[Glyph]
   pictures : Array[PdfPicture]?
   mut budget : Int32
+  mut unmapped : Bool
+}
+
+///|
+priv enum FontFallback {
+  Default
+  GBK
+  AdobeLatin(japanese~ : Bool)
+}
+
+///|
+priv struct PdfFontCache {
+  fallback : FontFallback
+  characters : Map[Int32, String]
+}
+
+///|
+/// Return the decoded text, physical advance and next position. Each
+/// placement normally represents one character code. A GBK pair takes two.
+fn PdfFontCache::read(
+  self : PdfFontCache,
+  state : @pdf.PdfContentOperatorState,
+  glyphs : Array[@pdf.PdfContentTextGlyphPlacement],
+  i : Int32,
+) -> (String, Double, Int32) raise @pdfcore.PdfError {
+  let glyph = glyphs[i]
+  let code = glyph.charcode
+  let next = i + 1
+  if self.fallback is GBK &&
+    code >= 0x81 &&
+    code <= 0xfe &&
+    glyphs.get(next) is Some(second) &&
+    second.charcode >= 0x40 &&
+    second.charcode <= 0xfe &&
+    second.charcode != 0x7f {
+    let key = code * 256 + second.charcode
+    if !self.characters.contains(key) &&
+      @encoding.decode(
+        Bytes::from_array([code.to_byte(), second.charcode.to_byte()]),
+        "gbk",
+      )
+      is Ok(value) &&
+      !value.contains_char('\ufffd') {
+      self.characters[key] = value
+    }
+    if self.characters.get(key) is Some(text) {
+      // Some generators pad a two-byte character with a trailing space.
+      let skip = next + 2 == glyphs.length() && glyphs[next + 1].charcode == 32
+      return (
+        text,
+        glyph.advance_x + second.advance_x,
+        if skip {
+          next + 2
+        } else {
+          next + 1
+        },
+      )
+    }
+  }
+  let text = if self.characters.get(code) is Some(s) {
+    s
+  } else {
+    let text = if self.fallback is AdobeLatin(japanese~) &&
+      code >= 1 &&
+      code <= 95 {
+      adobe_latin(code, japanese~)
+    } else {
+      let entry = state.content_text_glyph_entry(
+        state.text_state.current_font,
+        glyph,
+      )
+      match entry.object {
+        PdfContentGlyphObject(_, _, raw) => pdf_glyph_text(raw)
+        _ => ""
+      }
+    }
+    self.characters[code] = text
+    text
+  }
+  (text, glyph.advance_x, next)
+}
+
+///|
+fn font_fallback(font : @pdf.PdfFont) -> FontFallback {
+  match font {
+    PdfFontCIDKeyed(cid) if (font.is_identity_h() || font.is_identity_v()) &&
+      cid.composite.cid_fontdescriptor.tounicode is None => {
+      let info = cid.composite.cid_system_info
+      if info.registry != b"Adobe" {
+        return Default
+      }
+      match info.ordering {
+        b"Japan1" => AdobeLatin(japanese=true)
+        b"GB1" | b"CNS1" | b"Korea1" => AdobeLatin(japanese=false)
+        _ => Default
+      }
+    }
+    PdfFontSimple(f) if f.encoding is PdfWinAnsiEncoding &&
+      f.fontdescriptor is Some({ tounicode: None, fontfile: None, .. }) &&
+      f.basefont is Some(name) => {
+      // Legacy producers sometimes use a GB-encoded font name and send
+      // each Chinese character as a pair of WinAnsi codes.
+      let raw = name.bytes()
+      if raw.has_suffix(b"_GB2312") ||
+        (
+          raw.get(1) is Some(b) &&
+          b >= 128 &&
+          @encoding.decode(raw, "gbk") is Ok(text) &&
+          (
+            text.contains("宋") ||
+            text.contains("黑体") ||
+            text.contains("楷体")
+          )
+        ) {
+        GBK
+      } else {
+        Default
+      }
+    }
+    _ => Default
+  }
+}
+
+///|
+/// The initial Latin ranges of Adobe's four CID collections begin at
+/// CID 1. Japan1 substitutes four characters in this range.
+fn adobe_latin(code : Int32, japanese~ : Bool) -> String {
+  let cp = if japanese {
+    match code {
+      61 => 0xa5
+      93 => 0xa6
+      94 => 0x7d
+      95 => 0x303
+      _ => code + 31
+    }
+  } else {
+    code + 31
+  }
+  cp.unsafe_to_char().to_string()
 }
 
 ///|
@@ -37,6 +176,36 @@ fn pdf_glyph_text(text : String) -> String {
 }
 
 ///|
+/// Some generators omit the CID descriptor while providing a usable CMap
+/// and explicit widths. Give pdflite an empty metrics dictionary for that
+/// one font and let it decode the original character codes.
+fn recover_cid_font(
+  doc : @pdf.PdfDocument,
+  resources : @pdfsyntax.PdfObject,
+  name : @pdfcore.PdfName,
+) -> @pdfsyntax.PdfObject raise @pdfcore.PdfError {
+  let fonts = pdf_field(doc, resources, b"/Font")
+  guard doc.lookup_direct(name, fonts) is Some(font) &&
+    pdf_field(doc, font, b"/DescendantFonts") is PdfArray([cid]) else {
+    raise CIDFontDescriptorExpected
+  }
+  let desc = doc
+    .direct(cid)
+    .add_dict_entry(
+      @pdfcore.pdf_name_of_bytes(b"/FontDescriptor"),
+      PdfDictionary([]),
+    )
+  let font = font.add_dict_entry(
+    @pdfcore.pdf_name_of_bytes(b"/DescendantFonts"),
+    PdfArray([desc]),
+  )
+  resources.add_dict_entry(
+    @pdfcore.pdf_name_of_bytes(b"/Font"),
+    fonts.add_dict_entry(name, font),
+  )
+}
+
+///|
 /// pdflite owns the graphics stack, font encodings and text advances. Cache
 /// Unicode per resource dictionary so a reused /F1 in a form stays independent.
 fn PageText::collect(
@@ -52,13 +221,22 @@ fn PageText::collect(
     raise SoftError("PDF page complexity")
   }
   let mut state = initial
-  let cache : Map[String, Map[Int32, String]] = Map([])
+  let cache : Map[String, PdfFontCache] = Map([])
   for op in ops {
     match op {
       Op_q | Op_Q | Op_cm(_) =>
         state = state.content_apply_graphics_state_op(op)
       Op_Tf(name, size) =>
-        state = doc.content_apply_font_resource_op(state, resources, name, size)
+        state = doc.content_apply_font_resource_op(state, resources, name, size) catch {
+          CIDFontDescriptorExpected =>
+            doc.content_apply_font_resource_op(
+              state,
+              recover_cid_font(doc, resources, name),
+              name,
+              size,
+            )
+          e => raise e
+        }
       Op_gs(name) =>
         state = doc.content_apply_extgstate_resource_op(state, resources, name)
       Op_Do(name) =>
@@ -78,8 +256,16 @@ fn PageText::collect(
           kind.view() == b"/Image" {
           pictures.push({ resources, image, })
         }
-      Op_InlineImage(dict, _, data) =>
+      Op_InlineImage(dict, params, data) =>
         if self.pictures is Some(pictures) {
+          let dict = match params {
+            Some(p) =>
+              dict.add_dict_entry(
+                @pdfcore.pdf_name_of_bytes(b"/DecodeParms"),
+                p,
+              )
+            None => dict
+          }
           let dict = dict.add_dict_entry(
             @pdfcore.pdf_name_of_bytes(b"/Length"),
             PdfInteger(data.length()),
@@ -95,18 +281,18 @@ fn PageText::collect(
         let placed = ts.content_apply_text_op(font, state.ctm, op)
         self.budget -= placed.glyphs.length()
         guard self.budget >= 0 else { raise SoftError("PDF page complexity") }
-        let characters = cache.get_or_init(ts.font, () => Map([]))
-        for glyph in placed.glyphs {
-          let text = if characters.get(glyph.charcode) is Some(s) {
-            s
-          } else {
-            let entry = state.content_text_glyph_entry(font, glyph)
-            guard entry.object is PdfContentGlyphObject(_, _, raw) else {
-              continue
-            }
-            let s = pdf_glyph_text(raw)
-            characters[glyph.charcode] = s
-            s
+        let decoder = cache.get_or_init(ts.font, () => {
+          fallback: font_fallback(font),
+          characters: Map([]),
+        })
+        let mut index = 0
+        while index < placed.glyphs.length() {
+          let glyph = placed.glyphs[index]
+          let (text, advance, next) = decoder.read(state, placed.glyphs, index)
+          index = next
+          if text is ("\uffff" | "\ufffe" | "\ufffd") {
+            self.unmapped = true
+            continue
           }
           if text.is_empty() {
             continue
@@ -121,7 +307,7 @@ fn PageText::collect(
           let sign = if scale < 0.0 { -1.0 } else { 1.0 }
           let x = sign * (if vertical { m.f } else { m.e })
           let y = sign * (if vertical { -m.e } else { m.f })
-          let end = x + scale.abs() * glyph.advance_x
+          let end = x + scale.abs() * advance
           let target = if vertical { self.rotated } else { self.glyphs }
           target.push({ x, y, end, em, text, })
         }
@@ -156,6 +342,45 @@ priv struct PdfLine {
   margin : Bool
   cells : Array[String]
   columns : Array[Double]
+}
+
+///|
+/// Geometric sorting gives visual order. Restore logical order for plain
+/// Arabic and Hebrew runs, expanding presentation forms after reversal so
+/// ligatures retain their internal letter order. Leave mixed runs alone.
+fn pdf_cell(text : String) -> String {
+  guard !text.is_empty() &&
+    text[0].to_int() >= 0x590 &&
+    text.all(c => {
+      c
+      is (' '
+      | '\u05d0'..<='\u05ea'
+      | '\u0621'..<='\u064a'
+      | '\u0671'..<='\u06d3'
+      | '\ufb50'..<='\ufdff'
+      | '\ufe70'..<='\ufefc')
+    }) else {
+    return text
+  }
+  let buf = StringBuilder()
+  for c in text.rev_iter() {
+    if c >= '\ufb50' &&
+      @decomposition.get_compat_decomposition(c) is Some(parts) {
+      buf.write_string(String::from_array(parts))
+    } else {
+      buf.write_char(c)
+    }
+  }
+  buf.to_string()
+}
+
+///|
+fn cjk_unit(unit : UInt16) -> Bool {
+  let c = unit.to_int()
+  (c >= 0x2e80 && c <= 0x9fff) ||
+  (c >= 0xac00 && c <= 0xd7a3) ||
+  (c >= 0xf900 && c <= 0xfaff) ||
+  (c >= 0xff01 && c <= 0xff60)
 }
 
 ///|
@@ -195,10 +420,16 @@ fn arrange_lines(
           continue
         }
         if gap > 1.3 * g.em {
-          cells.push(buf.to_string())
+          cells.push(pdf_cell(buf.to_string()))
           buf.reset()
           columns.push(g.x)
-        } else if space || gap > 0.14 * g.em {
+        } else if space ||
+          (
+            gap > 0.14 * g.em &&
+            !(gap < 0.8 * g.em &&
+            cjk_unit(p.text[p.text.length() - 1]) &&
+            cjk_unit(g.text[0]))
+          ) {
           buf.write_char(' ')
         }
       } else {
@@ -210,7 +441,7 @@ fn arrange_lines(
       space = false
     }
     if !buf.is_empty() {
-      cells.push(buf.to_string())
+      cells.push(pdf_cell(buf.to_string()))
       let edge = (high - low) * 0.085
       let margin = top.y.abs() < low + edge || top.y.abs() > high - edge
       lines.push({ x: columns[0], y: top.y, em, cells, columns, margin, })

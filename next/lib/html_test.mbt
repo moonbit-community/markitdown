@@ -42,6 +42,23 @@ test "HTML links, unsafe schemes and untrusted image input" {
 }
 
 ///|
+test "HTML article links resolve against the response URL and base element" {
+  let doc = @lib.convert_text(
+    "<html><head><base href='../docs/'></head><body><nav>Skip</nav><main><h1>Doc</h1><a href='intro#new'>Start</a><img src='/img.png' alt='Demo'></main><footer>Skip</footer></body></html>",
+    name="https://example.org/book/index.html?draft",
+  )
+  inspect(
+    doc.content,
+    content="# Doc\n\n[Start](https://example.org/docs/intro#new)![Demo](https://example.org/img.png)",
+  )
+  let hidden = @lib.convert_text(
+    "<body><nav>Index</nav><section hidden><main>Private</main></section><p>Keep</p></body>",
+  )
+  assert_true(hidden.content.contains("Keep"))
+  assert_false(hidden.content.contains("Private"))
+}
+
+///|
 test "table spans keep subsequent columns aligned" {
   let source =
     #|<table><thead><tr><th rowspan="2">Item</th><th colspan="2">Stats</th></tr></thead>

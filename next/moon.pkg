@@ -10,6 +10,8 @@ import {
   "moonbitlang/core/encoding/percent",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
+  "moonbitlang/core/mime",
+  "moonbitlang/core/net/url",
   "moonbitlang/core/path",
   "moonbitlang/core/string",
 }

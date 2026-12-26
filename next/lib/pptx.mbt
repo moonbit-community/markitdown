@@ -5,6 +5,12 @@ fn render_pptx(part : Part) -> Unit raise ConvertError {
     raise Invalid("missing slide list")
   }
   let ids = list.all("sldId")
+  let authors = Map([])
+  if part.related("commentAuthors") is Some(people) {
+    for person in people.all("cmAuthor") {
+      authors[attr(person, "id")] = attr(person, "name")
+    }
+  }
   if ids.is_empty() {
     raise Invalid("presentation has no slides")
   }
@@ -40,8 +46,24 @@ fn render_pptx(part : Part) -> Unit raise ConvertError {
         }
       }
       if !lines.is_empty() {
-        out.block("### Notes")
+        out.block("### Speaker Notes")
         out.block(lines.join("\n\n"))
+      }
+    }
+    if slide.related("comments") is Some(comments) {
+      let lines = []
+      for comment in comments.all("cm") {
+        let body = compact(field(comment, "text"))
+        if body.is_empty() {
+          continue
+        }
+        let author = authors.get(attr(comment, "authorId")).unwrap_or("")
+        let label = if author == "" { "" } else { author + ": " }
+        lines.push("- " + label + body)
+      }
+      if !lines.is_empty() {
+        out.block("### Comments")
+        out.block(lines.join("\n"))
       }
     }
     out.mark(start, title)
@@ -78,7 +100,12 @@ fn Part::drawing_text(self : Part, el : @xml.Element) -> String {
       _ => ()
     }
   }
-  text.to_string()
+  let value = text.to_string()
+  if value.contains_char('\t') {
+    value.split("\n").map(line => compact(line)).join("  \n")
+  } else {
+    value
+  }
 }
 
 ///|
@@ -144,11 +171,8 @@ fn Part::shapes(
             rows.push(row.all("tc").map(cell => self.shape_text(cell)))
           }
           out.table(rows)
-        } else if shape.find("chart") is Some(chart) &&
-          self.rels.get(rid(chart)) is Some(rel) &&
-          !rel.external &&
-          rel.role == "chart" {
-          render_chart(out, self.book.xml(rel.target))
+        } else if shape.find("chart") is Some(chart) {
+          self.chart(chart)
         } else {
           out.block(self.shape_text(shape))
         }
@@ -165,78 +189,5 @@ fn Part::shapes(
         }
       }
     }
-  }
-}
-
-///|
-fn chart_points(data : @xml.Element, tag : String) -> Map[Int32, String] {
-  let points = Map([])
-  if child(data, tag) is Some(group) {
-    for i, point in group.all("pt") {
-      points[attr_int(point.get_attr("idx"), i)] = field(point, "v")
-    }
-  }
-  points
-}
-
-///|
-/// A PowerPoint chart carries a display cache even when its workbook is absent.
-/// Align series by point index, not by a potentially sparse array position.
-fn render_chart(out : Writer, chart : @xml.Element) -> Unit raise ConvertError {
-  if chart.find("title") is Some(title) {
-    out.block(heading(4, title.all("t").map(t => t.text()).join("")))
-  }
-  let series = chart.all("ser")
-  if series.is_empty() {
-    return
-  }
-  let header = ["Category"]
-  let keys = Map([])
-  let labels = Map([])
-  let columns = []
-  for i, s in series {
-    let title = match child(s, "tx") {
-      Some(tx) => tx.find("v").map(v => v.text()).unwrap_or("")
-      None => ""
-    }
-    header.push(if title == "" { "Series \{i+1}" } else { title })
-    for
-      k, label in chart_points(
-        s,
-        if child(s, "cat") is Some(_) {
-          "cat"
-        } else {
-          "xVal"
-        },
-      ) {
-      labels[k] = label
-      keys[k] = ()
-    }
-    let values = chart_points(
-      s,
-      if child(s, "val") is Some(_) {
-        "val"
-      } else {
-        "yVal"
-      },
-    )
-    for k, _ in values {
-      keys[k] = ()
-    }
-    columns.push(values)
-  }
-  check_shape(keys.length() + 1, header.length())
-  let indices = keys.keys().to_array()
-  indices.sort()
-  let rows = [header]
-  for index in indices {
-    let row = [labels.get(index).unwrap_or((index + 1).to_string())]
-    for values in columns {
-      row.push(values.get(index).unwrap_or(""))
-    }
-    rows.push(row)
-  }
-  if rows.length() > 1 {
-    out.table(rows)
   }
 }

@@ -139,6 +139,7 @@ fn display_number(value : String, style : NumberStyle, mac : Bool) -> String {
 ///|
 priv struct Workbook {
   shared : Array[String]
+  numbers : Map[String, String]
   styles : Array[NumberStyle]
   mac : Bool
 }
@@ -170,7 +171,18 @@ fn Workbook::cell(
     "b" => if enabled(value) { "TRUE" } else { "FALSE" }
     "n" | "" => {
       let id = attr_int(el.get_attr("s"), 0)
-      display_number(value, self.styles.get(id).unwrap_or(General), self.mac)
+      let style = self.styles.get(id).unwrap_or(General)
+      // Large statistical sheets repeat millions of short numeric strings.
+      // Reuse their exact spelling, including trailing zeroes.
+      if style is General && value.length() <= 8 {
+        if self.numbers.length() < 16384 {
+          self.numbers.get_or_init(value, () => value)
+        } else {
+          self.numbers.get(value).unwrap_or(value)
+        }
+      } else {
+        display_number(value, style, self.mac)
+      }
     }
     _ => value
   }
@@ -204,6 +216,7 @@ priv struct SheetRows {
   rows : Array[Array[String]]
   positions : Map[Int32, Int32]
   mut width : Int32
+  mut number : Int32
 }
 
 ///|
@@ -213,9 +226,14 @@ fn SheetRows::collect(
 ) -> Unit raise ConvertError {
   for row in data.elements() {
     guard row.local_name() == "row" else { continue }
-    let values = []
+    self.number = attr_int(row.get_attr("r"), self.number + 1)
+    guard self.number > 0 && self.number <= XLSX_MAX_ROWS else {
+      raise Limit("worksheet row")
+    }
+    let cells = row.elements()
+    let values = Array(capacity=cells.length())
     let mut next = 0
-    for cell in row.elements() {
+    for cell in cells {
       if cell.local_name() != "c" {
         continue
       }
@@ -234,8 +252,7 @@ fn SheetRows::collect(
       values[col] = value
     }
     if !values.is_empty() {
-      let number = attr_int(row.get_attr("r"), self.rows.length() + 1)
-      self.positions[number] = self.rows.length()
+      self.positions[self.number] = self.rows.length()
       self.rows.push(values)
     }
   }
@@ -246,26 +263,60 @@ fn SheetRows::collect(
 /// row numbers to apply them after dropping empty rows.
 fn SheetRows::render(self : SheetRows, part : Part) -> Unit raise ConvertError {
   let out = part.book.out
+  let mut left = MAX_CELLS
   for info in part.root.all("hyperlink") {
-    let key = attr(info, "ref")
-    let address = key.before(":").unwrap_or(key)
-    let col = column_index(address.to_owned(), 0)
-    let row = @string.parse_int(
-      address.trim_start(
-        chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
-      ),
-    ) catch {
-      _ => continue
-    }
-    if self.positions.get(row) is Some(i) &&
-      self.rows[i].get(col) is Some(value) {
-      self.rows[i][col] = part.hyperlink(value, info)
+    guard cell_range(attr(info, "ref")) is Some(area) else { continue }
+    for r in area.top..<=area.bottom {
+      left -= 1
+      guard left >= 0 else { raise Limit("worksheet hyperlinks") }
+      guard self.positions.get(r) is Some(i) else { continue }
+      let row = self.rows[i]
+      for c in area.left..<(area.right + 1).min(row.length()) {
+        left -= 1
+        guard left >= 0 else { raise Limit("worksheet hyperlinks") }
+        if !row[c].is_empty() {
+          row[c] = part.hyperlink(row[c], info)
+        }
+      }
     }
   }
-  out.table(self.rows)
+  let merges = part.root
+    .all("mergeCell")
+    .filter_map(el => cell_range(attr(el, "ref")))
+  out.spreadsheet(self.rows, self.positions, merges)
+  for item in part.root.all("tablePart") {
+    if part.rels.get(rid(item)) is Some(rel) &&
+      !rel.external &&
+      rel.role == "table" &&
+      part.book.optional_xml(rel.target) is Some(tbl) {
+      let name = tbl.get_attr("displayName").unwrap_or(attr(tbl, "name"))
+      if !name.is_empty() {
+        out.block("**" + name + "** (" + attr(tbl, "ref") + ")")
+      }
+    }
+  }
   if part.related("comments") is Some(comments) {
+    let authors = comments.all("author").map(item => item.text())
+    let lines = []
     for comment in comments.all("comment") {
-      out.block(quoted(attr(comment, "ref") + ": " + field(comment, "text")))
+      let author = authors
+        .get(attr_int(comment.get_attr("authorId"), -1))
+        .unwrap_or("")
+      let value = compact(field(comment, "text"))
+      if value.is_empty() {
+        continue
+      }
+      let label = if author.is_empty() { "" } else { " (" + author + ")" }
+      let body = if author.is_empty() {
+        value[:]
+      } else {
+        value.strip_prefix(author + ":").unwrap_or(value).trim_start()
+      }
+      lines.push("- " + attr(comment, "ref") + label + ": " + body.to_owned())
+    }
+    if !lines.is_empty() {
+      out.block("### Comments")
+      out.block(lines.join("\n"))
     }
   }
   for drawing in part.root.all("drawing") {
@@ -275,6 +326,9 @@ fn SheetRows::render(self : SheetRows, part : Part) -> Unit raise ConvertError {
       let shape = part.book.part(rel.target)
       for image in shape.root.all("pic") {
         out.block(shape.image(image))
+      }
+      for chart in shape.root.all("chart") {
+        shape.chart(chart)
       }
     }
   }
@@ -308,7 +362,13 @@ fn Workbook::sheet(
   book : Archive,
   path : String,
 ) -> Unit raise ConvertError {
-  let rows : SheetRows = { wb: self, rows: [], positions: Map([]), width: 0, }
+  let rows : SheetRows = {
+    wb: self,
+    rows: [],
+    positions: Map([]),
+    width: 0,
+    number: 0,
+  }
   let mut header = b""
   let mut pending = b""
   let mut end_row = b""
@@ -363,7 +423,12 @@ fn render_xlsx(part : Part) -> Unit raise ConvertError {
   }
   let mac = part.root.find("workbookPr") is Some(props) &&
     enabled(attr(props, "date1904"))
-  let wb = Workbook::{ shared, styles: number_styles(part), mac, }
+  let wb = Workbook::{
+    shared,
+    numbers: Map([]),
+    styles: number_styles(part),
+    mac,
+  }
   let sheets = part.root.all("sheet")
   guard !sheets.is_empty() else { raise Invalid("workbook has no sheets") }
   for i, sheet in sheets {

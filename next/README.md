@@ -11,7 +11,7 @@ native C compiler. The tested platforms are Linux x86-64 and macOS arm64.
 
 ```sh
 moon update
-moon install ZSeanYves/markitdown@1.0.0
+moon install ZSeanYves/markitdown
 markitdown report.docx -o report.md
 markitdown slides.pptx slides.md --assets
 markitdown https://example.org/
@@ -27,11 +27,11 @@ for installed options and the JSON format list.
 | Documents | What is extracted |
 | --- | --- |
 | PDF | Text layer, layout-based lines, headings, aligned tables, links, annotations, form fields, bookmarks and page ranges |
-| DOCX, PPTX, XLSX, XLS | Paragraphs, lists, tables, sheets, slide notes, cached chart or formula values and embedded pictures where available |
+| DOCX, PPTX, XLSX, XLS | Paragraphs, lists, tables, sheets, slide notes, comments, cached chart or formula values and embedded pictures where available |
 | ODT, ODS, ODP | Text, lists, worksheets, presentations and notes |
 | HTML, XML, RSS, Atom | Headings, lists, links, tables, feeds, record sets and preserved XML |
 | ZIP, EPUB | Nested entries in filename order and book chapters in spine order |
-| EML, Outlook MSG | Headers, message bodies, attachment names and embedded messages |
+| EML, Outlook MSG | Headers, message bodies, inline pictures, attachments and embedded messages |
 | CSV, TSV, JSON, JSONL, NDJSON, YAML, TOML | Tables, structured sections and code blocks |
 | IPYNB | Markdown, fenced source, cell outputs and image attachments |
 | Text, Markdown, SRT, VTT, TeX, RST, AsciiDoc | Text, timed captions and common markup constructs |
@@ -53,8 +53,10 @@ markitdown batch --assets ./incoming ./converted
 - By default embedded images contribute alternative text. `--assets` with a
   file destination writes referenced images into `<destination>.assets/` and
   reuses identical bytes. For standalone markup this also copies relative
-  raster images inside the input directory. `--keep-data-uris` embeds image
-  data directly. Links in documents never trigger network requests.
+  raster images inside the input directory. Binary email attachments use
+  generated filenames. Treat them as untrusted files. Existing assets with
+  different content cause an error. `--keep-data-uris` embeds image data
+  directly. Links in documents never trigger network requests.
 - Batch conversion uses separate input and output directories, skips hidden
   files and symbolic links, and preserves subdirectories. `report.pdf` becomes
   `report.pdf.md`. A JSON manifest records successes and errors. A failed file
@@ -71,14 +73,17 @@ a local PDF that lack text. It keeps the original text on other pages.
 markitdown --ocr --ocr-language eng+chi_sim scan.pdf -o scan.md
 ```
 
-Reading order in complex layouts, merged tables and mathematical notation is
-approximate. This library does not evaluate macros or formulas, unlock
+XLSX and ODS use inline HTML for merged cells when feasible. Sheets with links
+or excessive spans fall back to Markdown tables. Hidden sheets and slides are
+skipped. Rows and columns hidden inside a visible Excel sheet can still appear.
+Reading order in complex layouts and mathematical notation is approximate.
+This library does not evaluate macros or formulas, unlock
 encrypted files, generate image descriptions or transcribe audio.
 
 ## MoonBit library
 
 ```sh
-moon add ZSeanYves/markitdown@1.0.0
+moon add ZSeanYves/markitdown@0.9.0
 ```
 
 Use `preferred_target = "native"` in `moon.mod` and add the following to `moon.pkg`.

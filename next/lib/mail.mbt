@@ -38,14 +38,35 @@ fn render_msg(out : Writer, data : Bytes) -> Unit raise ConvertError {
   }
   for file in message.attachments {
     out.block(heading(2, file.filename.unwrap_or("Attachment")))
-    if image_type(file.data) is Some(_) {
-      out.block(out.image(file.data, "Attachment"))
-    }
+    out.attachment(
+      file.data,
+      file.filename.unwrap_or("Attachment"),
+      file.media_type.unwrap_or("application/octet-stream"),
+    )
   }
   for embedded in message.embedded {
     let nested = embedded.message.envelope
     out.block(heading(2, nested.subject.unwrap_or("Attached message")))
     out.block(nested.text.unwrap_or(nested.rtf_text.unwrap_or("")))
+  }
+}
+
+///|
+/// The message's filename is a display label only. Non-image attachments
+/// are exported as inert binary files, never with a supplied extension.
+fn Writer::attachment(
+  self : Writer,
+  data : Bytes,
+  name : String,
+  kind : String,
+) -> Unit raise ConvertError {
+  if image_type(data) is Some(_) {
+    self.block(self.image(data, name))
+  } else if self.options.images is External(prefix) {
+    let url = self.asset(data, prefix, kind, "bin")
+    self.block(link("Attachment (\{kind})", url))
+  } else {
+    self.block("Attachment (\{kind})")
   }
 }
 
@@ -339,8 +360,9 @@ fn render_eml(
         out.block("## Forwarded message")
       }
       render_eml(out, nested, depth=depth + 1)
-    } else if part.kind.has_prefix("image/") && !(out.options.images is AltText) {
-      out.block(out.image(part.decoded(), name))
+    } else if out.options.images is External(_) ||
+      (part.kind.has_prefix("image/") && out.options.images is Inline) {
+      out.attachment(part.decoded(), name, part.kind)
     } else {
       out.block("Attachment (\{part.kind})")
     }

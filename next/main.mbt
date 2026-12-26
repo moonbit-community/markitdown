@@ -1,5 +1,5 @@
 ///|
-const VERSION = "1.0.0"
+const VERSION = "0.9.0"
 
 ///|
 priv suberror CliError {
@@ -36,9 +36,11 @@ fn command(batch : Bool) -> @argparse.Command {
       conflicts_with=["rag"],
     ),
     FlagArg("rag", about="Write JSON chunks with source offsets"),
-    FlagArg("assets", about="Export embedded images beside the output file", conflicts_with=[
-      "keep-data-uris",
-    ]),
+    FlagArg(
+      "assets",
+      about="Export images and mail attachments beside the output file",
+      conflicts_with=["keep-data-uris"],
+    ),
     FlagArg("keep-data-uris", about="Embed images as data URIs"),
     FlagArg(
       "ocr",

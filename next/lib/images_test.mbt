@@ -52,3 +52,22 @@ async test "local image access is explicit and confined to the source directory"
   )
   inspect(doc.content.split("![example](a%20b.gif)").count(), content="3")
 }
+
+///|
+async test "generated image URLs are not reopened as input files" {
+  let dir = @fs.tmpdir(prefix="markitdown")
+  defer @fs.remove(dir, recursive=true)
+  @fs.mkdir(dir + "/assets")
+  @fs.write_binary(dir + "/assets/image01.gif", b"GIF89a-stale")
+  @fs.write_text(
+    dir + "/input.html",
+    "<img src='data:image/gif;base64,R0lGODlhAQABAAAAAA=='>",
+  )
+  let doc = @lib.convert_file(dir + "/input.html", read_local_images=true, options={
+    ..@lib.Options::default(),
+    images: External("assets"),
+  })
+  inspect(doc.assets.length(), content="1")
+  assert_false(doc.assets[0].data.has_suffix(b"stale"))
+  inspect(doc.content, content="![](assets/image01.gif)")
+}

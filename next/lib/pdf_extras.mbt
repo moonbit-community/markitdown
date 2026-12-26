@@ -115,12 +115,14 @@ fn pdf_form(
   let mut value = pdf_label(field)
   if kind == "Text" && (flags & 8192) != 0 {
     value = ""
-  } else if kind == "Button" && (flags & 65536) == 0 {
+  } else if kind == "Button" && (flags & 65536) != 0 {
+    value = pdf_label(pdf_field(doc, pdf_field(doc, widget, b"/MK"), b"/CA"))
+  } else if kind == "Button" {
     let state = pdf_label(pdf_field(doc, widget, b"/AS"))
     let state = if state.is_empty() { value } else { state }
     value = if state is ("" | "Off") {
       "unchecked"
-    } else if state == "Yes" {
+    } else if (flags & 32768) == 0 && state is ("Yes" | "On" | "1") {
       "checked"
     } else {
       state
@@ -166,7 +168,40 @@ fn pdf_note(
 priv struct PdfExtras {
   forms : Array[String]
   annotations : Array[String]
+  mut pages : Map[Int32, Int32]?
   mut left : Int32
+}
+
+///|
+/// Page references in outlines and internal links are object numbers.
+/// Build one reverse index only if the document contains a page target.
+fn PdfExtras::page(
+  self : PdfExtras,
+  doc : @pdf.PdfDocument,
+  target : @pdfdest.PdfDestination,
+) -> Int32? {
+  let target = match target {
+    DestXYZ(t, _, _, _)
+    | DestFit(t)
+    | DestFitH(t, _)
+    | DestFitV(t, _)
+    | DestFitR(t, _, _, _, _)
+    | DestFitB(t)
+    | DestFitBH(t, _)
+    | DestFitBV(t, _) => t
+    _ => return None
+  }
+  guard target is TargetPageObject(id) else { return None }
+  if self.pages is Some(pages) {
+    return pages.get(id)
+  }
+  let pages = Map([])
+  let numbers = doc.page_reference_numbers() catch { _ => [] }
+  for i, number in numbers {
+    pages[number] = i + 1
+  }
+  self.pages = Some(pages)
+  pages.get(id)
 }
 
 ///|
@@ -200,17 +235,31 @@ fn PdfExtras::collect(
           }
           continue
         }
-        let target = pdf_label(pdf_field(doc, obj, b"/Dest"))
+        let dest = if pdf_label(pdf_field(doc, action, b"/S")) == "GoTo" {
+          pdf_field(doc, action, b"/D")
+        } else {
+          pdf_field(doc, obj, b"/Dest")
+        }
+        let parsed = doc.read_destination(dest) catch { _ => DestNull }
+        let target = match self.page(doc, parsed) {
+          Some(n) => "page \{n}"
+          None => pdf_label(dest)
+        }
         let label = pdf_label(pdf_field(doc, obj, b"/Contents"))
         pdf_note(kind, page, label, target)
       }
-      _ =>
-        pdf_note(
-          kind,
-          page,
-          pdf_label(pdf_field(doc, obj, b"/T")),
-          pdf_label(pdf_field(doc, obj, b"/Contents")),
-        )
+      _ => {
+        let contents = pdf_label(pdf_field(doc, obj, b"/Contents"))
+        let body = if contents.is_empty() {
+          pdf_label(pdf_field(doc, obj, b"/Subj"))
+        } else {
+          contents
+        }
+        if body.is_empty() {
+          continue
+        }
+        pdf_note(kind, page, pdf_label(pdf_field(doc, obj, b"/T")), body)
+      }
     }
     if note is Some(line) {
       guard line.length() <= self.left else { raise Limit("PDF annotations") }
@@ -245,13 +294,6 @@ fn PdfExtras::render(
       return
     }
   }
-  let pages = Map([])
-  if !books.is_empty() {
-    let numbers = doc.page_reference_numbers() catch { _ => [] }
-    for i, number in numbers {
-      pages[number] = i + 1
-    }
-  }
   let start = out.length
   for bookmark in books {
     let title = pdf_string(bookmark.text)
@@ -262,25 +304,10 @@ fn PdfExtras::render(
       out.block("## Bookmarks\n")
       out.append("\n")
     }
-    let page = match bookmark.target {
-      DestXYZ(t, _, _, _)
-      | DestFit(t)
-      | DestFitH(t, _)
-      | DestFitV(t, _)
-      | DestFitR(t, _, _, _, _)
-      | DestFitB(t)
-      | DestFitBH(t, _)
-      | DestFitBV(t, _) =>
-        match t {
-          TargetPageObject(id) => pages.get(id).unwrap_or(0)
-          TargetOtherDocPageNumber(_) => 0
-        }
-      _ => 0
-    }
     out.append(
       "\n" + "  ".repeat(bookmark.level.clamp(min=0, max=16)) + "- " + title,
     )
-    if page > 0 {
+    if self.page(doc, bookmark.target) is Some(page) {
       out.append(" -> page \{page}")
     }
   }

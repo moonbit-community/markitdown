@@ -113,10 +113,15 @@ async fn local_images(
   let out = Writer(options)
   out.assets.append(doc.assets)
   out.warnings.append(doc.warnings)
-  for asset in doc.assets {
-    out.charge(asset.data.length())
-  }
   let cache : Map[String, Bytes?] = Map([])
+  for asset in doc.assets {
+    out.charge_asset(asset.data.length())
+    if options.images is External(prefix) {
+      let url = asset_url(prefix, asset.name)
+      out.asset_urls[asset.data] = url
+      cache[destination(url).unwrap_or(url)] = None
+    }
+  }
   let mut pos = 0
   for image in image_refs(doc.content) {
     if !cache.contains(image.url) {

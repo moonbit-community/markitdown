@@ -89,7 +89,7 @@ test "OpenDocument keeps cell images and summarizes long runs without losing the
   let xml =
     #|<document><body><spreadsheet><table xmlns:table="table">
     #|<table-row table:number-rows-repeated="1048553"><table-cell><p>Many</p></table-cell></table-row>
-    #|<table-row><table-cell><frame><image><binary-data>R0lGODlhAgAIAAAAAA==</binary-data></image></frame><p>Last</p></table-cell></table-row>
+    #|<table-row><table-cell><frame><image><binary-data>R0lGODlhAgAIAAAAAA==</binary-data></image></frame><p>Last</p><annotation><p>Review totals</p><p/></annotation></table-cell></table-row>
     #|</table></spreadsheet></body></document>
   let doc = @lib.convert_bytes(
     archive([
@@ -102,7 +102,7 @@ test "OpenDocument keeps cell images and summarizes long runs without losing the
   inspect(doc.assets.length(), content="1")
   assert_true(doc.content.contains("1048553"))
   assert_true(doc.content.contains("Many"))
-  assert_true(doc.content.contains("Last"))
+  assert_true(doc.content.contains("Last<br>Note: Review totals |"))
 }
 
 ///|
@@ -114,7 +114,8 @@ test "worksheet crosses ZIP blocks and resolves trailing links on sparse row num
     "<x:row r='3'><x:c r='A3' t='inlineStr'><x:is><x:t>First</x:t></x:is></x:c></x:row>" +
     row.repeat(4096) +
     "<x:row r='5000'><x:c r='B5000'><x:v>42</x:v></x:c></x:row>" +
-    "</x:sheetData><x:hyperlinks><x:hyperlink ref='B5000' r:id='a'/></x:hyperlinks></x:worksheet>"
+    "<x:row><x:c r='B5001'><x:v>43</x:v></x:c></x:row>" +
+    "</x:sheetData><x:hyperlinks><x:hyperlink ref='B5000:B5001' r:id='a'/></x:hyperlinks></x:worksheet>"
   let doc = @lib.convert_bytes(
     archive([
       (
@@ -130,7 +131,80 @@ test "worksheet crosses ZIP blocks and resolves trailing links on sparse row num
     ]),
   )
   assert_true(doc.content.has_prefix("## Data\n\n| First |  |\n| --- | --- |"))
-  assert_true(doc.content.has_suffix("|  | [42](https://example.org/) |"))
-  inspect(doc.content.split("\n").count(), content="4101")
+  assert_true(
+    doc.content.has_suffix(
+      "|  | [42](https://example.org/) |\n|  | [43](https://example.org/) |",
+    ),
+  )
+  inspect(doc.content.split("\n").count(), content="4102")
   assert_eq(doc.spans[0].end, doc.content.length())
+}
+
+///|
+test "spreadsheet spans preserve empty rows and escape literal HTML" {
+  let sheet =
+    #|<worksheet><sheetData>
+    #|<row r="4"><c r="A4" t="inlineStr"><is><t>&lt;A&amp;B&gt;</t></is></c></row>
+    #|<row r="7"><c r="B7"><v>7</v></c></row>
+    #|</sheetData><mergeCells><mergeCell ref="A4:B5"/></mergeCells></worksheet>
+  let xlsx = @lib.convert_bytes(
+    archive([
+      (
+        "xl/workbook.xml", "<workbook xmlns:r='r'><sheets><sheet name='Data' r:id='a'/></sheets></workbook>",
+      ),
+      (
+        "xl/_rels/workbook.xml.rels", "<Relationships><Relationship Id='a' Type='worksheet' Target='rows.xml'/></Relationships>",
+      ),
+      ("xl/rows.xml", sheet),
+    ]),
+  )
+  let odf =
+    #|<document><body><spreadsheet><table xmlns:table="table" table:name="Data">
+    #|<table-row><table-cell table:number-rows-spanned="2" table:number-columns-spanned="2"><p>&lt;A&amp;B&gt;</p></table-cell><covered-table-cell/></table-row>
+    #|<table-row><covered-table-cell table:number-columns-repeated="2"/></table-row>
+    #|<table-row><table-cell/><table-cell><p>7</p></table-cell></table-row>
+    #|</table></spreadsheet></body></document>
+  let ods = @lib.convert_bytes(
+    archive([
+      ("mimetype", "application/vnd.oasis.opendocument.spreadsheet"),
+      ("content.xml", odf),
+    ]),
+  )
+  assert_eq(ods.content, xlsx.content)
+  assert_true(
+    xlsx.content.contains(
+      "<th rowspan=\"2\" colspan=\"2\">&lt;A&amp;B&gt;</th>",
+    ),
+  )
+  assert_true(xlsx.content.contains("<tr></tr>\n<tr><td></td><td>7</td></tr>"))
+}
+
+///|
+test "Office charts retain nested categories and number formats" {
+  let chart =
+    #|<chartSpace><chart><ser><tx><v>Rate</v></tx>
+    #|<cat><multiLvlStrCache>
+    #|<lvl><pt idx="0"><v>A</v></pt><pt idx="2"><v>B</v></pt></lvl>
+    #|<lvl><pt idx="0"><v>Region</v></pt></lvl>
+    #|</multiLvlStrCache></cat>
+    #|<val><numCache><formatCode>0%</formatCode><pt idx="2"><v>0.3</v></pt></numCache></val>
+    #|</ser></chart></chartSpace>
+  let doc = @lib.convert_bytes(
+    archive([
+      (
+        "ppt/presentation.xml", "<presentation xmlns:r='r'><sldIdLst><sldId r:id='one'/></sldIdLst></presentation>",
+      ),
+      (
+        "ppt/_rels/presentation.xml.rels", "<Relationships><Relationship Id='one' Type='slide' Target='slide.xml'/></Relationships>",
+      ),
+      (
+        "ppt/slide.xml", "<sld xmlns:r='r'><spTree><graphicFrame><chart r:id='data'/></graphicFrame></spTree></sld>",
+      ),
+      (
+        "ppt/_rels/slide.xml.rels", "<Relationships><Relationship Id='data' Type='chart' Target='chart.xml'/></Relationships>",
+      ),
+      ("ppt/chart.xml", chart),
+    ]),
+  )
+  assert_true(doc.content.contains("| Region / A |  |\n| Region / B | 30% |"))
 }

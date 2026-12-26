@@ -92,7 +92,7 @@ priv struct Writer {
   spans : Array[Span]
   assets : Array[Asset]
   warnings : Array[String]
-  image_names : Map[Bytes, String]
+  asset_urls : Map[Bytes, String]
 }
 
 ///|
@@ -113,7 +113,7 @@ fn Writer::Writer(options : Options) -> Writer raise ConvertError {
     spans: [],
     assets: [],
     warnings: [],
-    image_names: Map([]),
+    asset_urls: Map([]),
   }
 }
 

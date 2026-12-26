@@ -43,9 +43,7 @@ async fn convert_directory(
           dirs.push(rel + "/")
         }
         Regular => {
-          guard output + suffix != report else {
-            raise CliError("manifest collides with batch output")
-          }
+          check_sidecar(output + suffix, report, assets=config.assets)
           try convert_one(config, input, output + suffix, None) catch {
             e => {
               files.push({ "input": rel, "error": "\{e}" })

@@ -33,3 +33,18 @@ test "MIME decoding, alternatives and forwarded messages with the same subject f
   assert_true(doc.content.contains("Forwarded text"))
   assert_false(doc.content.contains("Fallback"))
 }
+
+///|
+test "MIME attachments use generated binary filenames, including path-like input names" {
+  let message = b"Subject: Test\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"../report.exe\"\r\nContent-Transfer-Encoding: base64\r\n\r\nAQID"
+  let plain = @lib.convert_bytes(message, name="message.eml")
+  assert_true(plain.assets.is_empty())
+  let doc = @lib.convert_bytes(message, name="message.eml", options={
+    ..@lib.Options::default(),
+    images: External("files"),
+  })
+  inspect(doc.assets.length(), content="1")
+  inspect(doc.assets[0].name, content="attachment01.bin")
+  assert_eq(doc.assets[0].data, b"\x01\x02\x03")
+  assert_true(doc.content.contains("](files/attachment01.bin)"))
+}

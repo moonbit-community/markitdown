@@ -2,6 +2,7 @@
 priv struct Html {
   out : Writer
   image : ((String, String) -> String raise ConvertError)?
+  base : @url.Url?
 }
 
 ///|
@@ -9,18 +10,73 @@ fn render_html(
   out : Writer,
   source : String,
   image : ((String, String) -> String raise ConvertError)?,
+  name~ : String = "",
 ) -> Unit raise ConvertError {
   let doc = @html.parse(source)
   if (doc.find("title") catch { _ => None }) is Some(title) &&
     !out.metadata.contains("title") {
     out.metadata["title"] = compact(title.text())
   }
-  let html : Html = { out, image, }
+  let mut base = if name.has_prefix("http://") || name.has_prefix("https://") {
+    Some(@url.parse(name)) catch {
+      _ => None
+    }
+  } else {
+    None
+  }
+  if (doc.find("base[href]") catch { _ => None }) is Some(el) &&
+    el.get_attr("href") is Some(href) &&
+    (Some(@url.parse(href)) catch { _ => None }) is Some(url) {
+    let candidate = if base is Some(origin) {
+      origin.resolve_reference(url)
+    } else {
+      url
+    }
+    if candidate.scheme is Some("http" | "https") {
+      base = Some(candidate)
+    }
+  }
+  if base is Some(url) && url.userinfo is Some(_) {
+    base = None
+  }
+  let html : Html = { out, image, base, }
+  // Prefer the page's declared content over site-wide navigation. Preserve
+  // the original body when the landmark is missing, hidden or ambiguous.
+  if image is None &&
+    (doc.all("main") catch { _ => [] }) is [main] &&
+    (doc.find("nav") catch { _ => None }) is Some(_) &&
+    visible_main(main) {
+    let body = html.children(main.children(), 0)
+    if !body.trim().is_empty() {
+      out.block(body)
+      return
+    }
+  }
   let nodes = match (doc.find("body") catch { _ => None }) {
     Some(body) => body.children()
     None => doc.children()
   }
   out.block(html.children(nodes, 0))
+}
+
+///|
+fn visible_main(elem : @html.Element) -> Bool {
+  for current = elem {
+    if html_hidden(current) {
+      return false
+    }
+    match current.parent() {
+      Element(parent) => continue parent
+      Document(_) => return true
+    }
+  }
+}
+
+///|
+fn Html::resolve(self : Html, raw : String) -> String {
+  guard self.base is Some(base) && !raw.trim().is_empty() else { return raw }
+  let url = @url.parse(raw.trim()) catch { _ => return raw }
+  base.resolve_reference(url).to_string()
 }
 
 ///|
@@ -170,7 +226,7 @@ fn Html::element(
       if self.image is Some(resolve) {
         return resolve(src, alt)
       }
-      return image_link(alt, src)
+      return image_link(alt, self.resolve(src))
     }
     "pre" => {
       let mut lang = ""
@@ -199,7 +255,7 @@ fn Html::element(
   }
   let body = self.children(el.children(), depth)
   if tag == "a" {
-    return link(body, el.get_attr("href").unwrap_or(""))
+    return link(body, self.resolve(el.get_attr("href").unwrap_or("")))
   }
   if body.is_empty() {
     return ""

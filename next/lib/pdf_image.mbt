@@ -91,18 +91,17 @@ fn PdfPicture::decode(
   doc : @pdf.PdfDocument,
 ) -> Bytes raise ConvertError {
   let image = self.image
-  guard doc.lookup_direct_or_else(
-      @pdfcore.pdf_name_of_bytes(b"/Width"),
-      @pdfcore.pdf_name_of_bytes(b"/W"),
+  fn field(key : Bytes, short : Bytes) -> @pdfsyntax.PdfObject {
+    doc
+    .lookup_direct_or_else(
+      @pdfcore.pdf_name_of_bytes(key),
+      @pdfcore.pdf_name_of_bytes(short),
       image,
     )
-    is Some(PdfInteger(w)) &&
-    doc.lookup_direct_or_else(
-      @pdfcore.pdf_name_of_bytes(b"/Height"),
-      @pdfcore.pdf_name_of_bytes(b"/H"),
-      image,
-    )
-    is Some(PdfInteger(h)) &&
+    .unwrap_or(PdfNull)
+  }
+  guard field(b"/Width", b"/W") is PdfInteger(w) &&
+    field(b"/Height", b"/H") is PdfInteger(h) &&
     w > 0 &&
     h > 0 else {
     raise Invalid("missing PDF image dimensions")
@@ -115,11 +114,15 @@ fn PdfPicture::decode(
   }
   // The CCITT adapter applies BlackIs1 and returns PDF samples. JBIG2
   // always returns packed black bits. A reversed Decode swaps both.
-  let invert = pdf_field(doc, image, b"/Decode")
+  let invert = field(b"/Decode", b"/D")
     is PdfArray([PdfInteger(1), PdfInteger(0)])
-  if pdf_field(doc, image, b"/Filter") is PdfNameObject(name) &&
-    name.view() == b"/CCITTFaxDecode" {
-    let params = pdf_field(doc, image, b"/DecodeParms")
+  if field(b"/Filter", b"/F")
+    is (PdfNameObject(name) | PdfArray([PdfNameObject(name)])) &&
+    (name.view() == b"/CCITTFaxDecode" || name.view() == b"/CCF") {
+    let params = match field(b"/DecodeParms", b"/DP") {
+      PdfArray([dict]) => dict
+      other => other
+    }
     fn integer(key : Bytes, fallback : Int32) -> Int32 {
       match pdf_field(doc, params, key) {
         PdfInteger(n) => n
