@@ -1,0 +1,222 @@
+///|
+fn PdfLine::aligned(self : PdfLine, other : PdfLine) -> Bool {
+  if self.columns.length() != other.columns.length() {
+    return false
+  }
+  for i, x in self.columns {
+    if (other.columns[i] - x).abs() > self.em {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn page_number(s : String) -> Bool {
+  lexmatch s[:] {
+    re"^([Pp]age +)?[0-9]+( +of +[0-9]+)?$" => true
+    _ => false
+  }
+}
+
+///|
+fn pdf_text(
+  lines : Array[PdfLine],
+  normal : Double,
+  repeated : Map[String, Int32],
+) -> String raise ConvertError {
+  let blocks = []
+  let paragraph = StringBuilder()
+  fn flush() {
+    if !paragraph.is_empty() {
+      blocks.push(paragraph.to_string())
+      paragraph.reset()
+    }
+  }
+  let mut previous : PdfLine? = None
+  let mut i = 0
+  while i < lines.length() {
+    let line = lines[i]
+    let text = line.cells.join("  ")
+    i += 1
+    if line.margin &&
+      (repeated.get(text).unwrap_or(0) >= 3 || page_number(text)) &&
+      lines.length() > 1 {
+      continue
+    }
+    if line.cells.length() > 1 {
+      let start = i - 1
+      while i < lines.length() &&
+            line.aligned(lines[i]) &&
+            lines[i - 1].y - lines[i].y < 3.5 * line.em {
+        i += 1
+      }
+      if i - start >= 2 {
+        flush()
+        blocks.push(table(lines[start:i].map(row => row.cells), 0x1fffffff))
+        previous = None
+        continue
+      }
+    }
+    if line.em >= normal * 1.23 && text.length() < 180 {
+      flush()
+      blocks.push(heading(if line.em >= normal * 1.65 { 1 } else { 2 }, text))
+      previous = None
+      continue
+    }
+    let mut join = " "
+    if previous is Some(prev) {
+      let last = prev.cells[prev.cells.length() - 1]
+      let dy = prev.y - line.y
+      let wrapped = dy > 0.0 &&
+        dy <= line.em * 1.65 &&
+        (prev.x - line.x).abs() <= line.em * 1.5 &&
+        prev.cells.length() == 1 &&
+        line.cells.length() == 1
+      if !wrapped || text.has_prefix("•") || text.has_prefix("- ") {
+        flush()
+      } else if last.has_suffix("-") &&
+        text[0].to_int() >= 97 &&
+        text[0].to_int() <= 122 {
+        let part = paragraph.to_string()
+        paragraph.reset()
+        paragraph.write_view(part[:part.length() - 1])
+        join = ""
+      } else if last.has_suffix(".") ||
+        last.has_suffix("。") ||
+        last.has_suffix(":") ||
+        last.has_suffix("!") ||
+        last.has_suffix("?") ||
+        last.length() < 30 {
+        flush()
+      } else if last[last.length() - 1].to_int() >= 0x2e80 &&
+        text[0].to_int() >= 0x2e80 {
+        join = ""
+      }
+    }
+    if !paragraph.is_empty() {
+      paragraph.write_string(join)
+    }
+    paragraph.write_string(text)
+    previous = Some(line)
+  }
+  flush()
+  blocks.join("\n\n")
+}
+
+///|
+fn render_pdf(out : Writer, data : Bytes) -> Unit raise ConvertError {
+  let doc = @pdf.pdf_read_document_from_bytes(data) catch {
+    e => raise Invalid("PDF: \{@pdfcore.pdf_error_summary(e)}")
+  }
+  if doc.is_encrypted() {
+    raise Unsupported("encrypted PDF")
+  }
+  let pages = doc.pages_of_pagetree() catch {
+    e => {
+      recover_pdf_objects(out, doc)
+      let pages = doc.pages_of_pagetree() catch {
+        _ => raise Invalid("PDF pages: \{@pdfcore.pdf_error_summary(e)}")
+      }
+      out.warn("Recovered PDF page tree from object streams")
+      pages
+    }
+  }
+  guard !pages.is_empty() else { raise Invalid("empty PDF page tree") }
+  out.metadata["pages"] = pages.length().to_string()
+  for tag in ["Title", "Author", "Subject", "Keywords", "CreationDate"] {
+    let value = doc.info_utf8_string("/" + tag).trim()
+    if !value.is_empty() {
+      out.metadata[tag.to_lower()] = value.to_owned()
+    }
+  }
+  let content = []
+  let sizes : Map[Int32, Int32] = Map([])
+  let repeated : Map[String, Int32] = Map([])
+  let mut chars = 0
+  for i, page in pages {
+    let pictures = if out.options.images is AltText { None } else { Some([]) }
+    let text = PageText::{ glyphs: [], rotated: [], budget: 2000000, pictures, }
+    let box = doc.parse_rectangle(page.mediabox) catch {
+      _ => raise Invalid("PDF page \{i+1} has no valid media box")
+    }
+    try {
+      let state = @pdf.pdf_content_initial_operator_state(
+        box.min_x,
+        box.min_y,
+        box.max_x,
+        box.max_y,
+      )
+      let ops = doc.parse_content_ops_with_resources(
+        page.resources,
+        page.content,
+      )
+      text.collect(doc, state, page.resources, ops, 0)
+    } catch {
+      e => out.warn("PDF page \{i+1}: \{@pdfcore.pdf_error_summary(e)}")
+    }
+    if text.budget < 0 {
+      raise Limit("PDF page complexity")
+    }
+    let lines = arrange_lines(text.glyphs, box.min_y, box.max_y)
+    lines.append(arrange_lines(text.rotated, box.min_x, box.max_x))
+    let seen = Set([])
+    for line in lines {
+      let size = line.em.round().to_int()
+      for cell in line.cells {
+        chars += cell.length()
+        if chars > out.options.max_output_chars {
+          raise Limit("PDF text")
+        }
+        sizes[size] = sizes.get(size).unwrap_or(0) + cell.length()
+      }
+      if line.margin &&
+        line.cells.length() == 1 &&
+        !seen.contains(line.cells[0]) {
+        let s = line.cells[0]
+        repeated[s] = repeated.get(s).unwrap_or(0) + 1
+        seen.insert(s)
+      }
+    }
+    content.push((lines, pictures))
+  }
+  let mut normal = 12
+  for size, count in sizes {
+    if count > sizes.get(normal).unwrap_or(0) {
+      normal = size.max(1)
+    }
+  }
+  let scans = []
+  let extras : PdfExtras = {
+    forms: [],
+    annotations: [],
+    left: out.options.max_output_chars,
+  }
+  for i, (lines, pictures) in content {
+    let start = out.length
+    let text = pdf_text(lines, normal.to_double(), repeated)
+    if text.is_empty() {
+      scans.push((i + 1).to_string())
+    }
+    out.block(text)
+    extras.collect(out, doc, pages[i].rest, i + 1, text)
+    if pictures is Some(images) {
+      for picture in images {
+        let bytes = picture.decode(out, doc) catch {
+          Limit(_) as e => raise e
+          e => {
+            out.warn("PDF page \{i+1}: \{e}")
+            continue
+          }
+        }
+        out.block(out.image(bytes, "Page \{i+1}"))
+      }
+    }
+    out.mark(start, "page \{i+1}")
+  }
+  extras.render(out, doc)
+  if !scans.is_empty() {
+    out.metadata["pages_without_text"] = scans.join(",")
+    out.warn(scan_warning(scans.length()))
+  }
+}

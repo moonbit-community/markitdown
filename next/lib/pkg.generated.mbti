@@ -1,0 +1,84 @@
+// Generated file, DON'T EDIT IT
+package "ZSeanYves/markitdown/lib"
+
+import {
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn convert_bytes(Bytes, name? : String, options? : Options) -> Document raise ConvertError
+
+pub async fn convert_file(String, options? : Options, read_local_images? : Bool) -> Document raise ConvertError
+
+pub async fn convert_reader(&@io.BinaryReader, name? : String, options? : Options) -> Document raise ConvertError
+
+pub fn convert_text(String, name? : String, options? : Options) -> Document raise ConvertError
+
+pub fn format_hint(StringView) -> String?
+
+pub fn supported_formats() -> Array[String]
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror ConvertError {
+  Unsupported(String)
+  Invalid(String)
+  Limit(String)
+  Io(String)
+}
+pub impl Show for ConvertError
+
+// Types and methods
+pub struct Asset {
+  name : String
+  media_type : String
+  data : Bytes
+}
+
+#derive(@json.ToJson)
+pub struct Chunk {
+  text : String
+  start : Int32
+  end : Int32
+  sources : Array[String]
+}
+
+pub struct Document {
+  format : String
+  content : String
+  metadata : Map[String, String]
+  spans : Array[Span]
+  assets : Array[Asset]
+  warnings : Array[String]
+}
+pub fn Document::chunks(Self, max_chars? : Int32) -> Array[Chunk] raise ConvertError
+pub async fn Document::with_ocr(Self, async (Int32) -> String, max_output_chars? : Int32) -> Self
+
+pub(all) enum Images {
+  AltText
+  External(String)
+  Inline
+}
+
+pub(all) struct Options {
+  format : String?
+  charset : String?
+  images : Images
+  max_input_bytes : Int32
+  max_expanded_bytes : Int32
+  max_output_chars : Int32
+}
+pub fn Options::default() -> Self
+
+#derive(@json.ToJson)
+pub struct Span {
+  start : Int32
+  end : Int32
+  source : String
+}
+
+// Type aliases
+
+// Traits

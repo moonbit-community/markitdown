@@ -1,0 +1,136 @@
+///|
+test "Word source ranges include list items and notes use their own relationships" {
+  let doc = @lib.convert_bytes(
+    archive([
+      (
+        "word/document.xml",
+        (
+          #|<document xmlns:w="w"><body><p><pPr><pStyle w:val="ListBullet"/></pPr><r><t>One</t></r></p><p><pPr><pStyle w:val="ListBullet"/></pPr><r><t>Two</t></r></p>
+          #|<p><r><t>Last</t><footnoteReference w:id="3"/></r></p></body></document>
+        ),
+      ),
+      (
+        "word/footnotes.xml",
+        (
+          #|<footnotes xmlns:w="w" xmlns:r="r"><footnote w:id="3"><p><hyperlink r:id="ref"><r><t>Note</t></r></hyperlink></p></footnote></footnotes>
+        ),
+      ),
+      (
+        "word/_rels/footnotes.xml.rels",
+        (
+          #|<Relationships><Relationship Id="ref" Type="http://example.org/hyperlink" TargetMode="External" Target="https://example.org/footnote"/></Relationships>
+        ),
+      ),
+      (
+        "word/_rels/document.xml.rels",
+        (
+          #|<Relationships><Relationship Id="ref" Type="http://example.org/hyperlink" TargetMode="External" Target="https://example.org/main"/></Relationships>
+        ),
+      ),
+    ]),
+  )
+  let snippets = doc.spans.map(s => doc.content[s.start:s.end].to_owned())
+  inspect(snippets.join("|"), content="- One|- Two|Last[^footnote-3]")
+  assert_true(doc.content.contains("[Note](https://example.org/footnote)"))
+  assert_false(doc.content.contains("example.org/main"))
+}
+
+///|
+test "XLSX respects worksheet order, visibility, the Excel leap day and sparse addresses" {
+  let doc = @lib.convert_bytes(
+    archive([
+      (
+        "xl/workbook.xml",
+        (
+          #|<workbook xmlns:r="r"><sheets><sheet name="Hidden" state="hidden" r:id="x"/><sheet name="Visible" r:id="a"/></sheets></workbook>
+        ),
+      ),
+      (
+        "xl/_rels/workbook.xml.rels",
+        (
+          #|<Relationships><Relationship Id="b" Type="styles" Target="styles.xml"/><Relationship Id="a" Type="worksheet" Target="s.xml"/></Relationships>
+        ),
+      ),
+      (
+        "xl/styles.xml", "<styleSheet><cellXfs><xf numFmtId='0'/><xf numFmtId='14'/></cellXfs></styleSheet>",
+      ),
+      (
+        "xl/s.xml",
+        (
+          #|<worksheet><sheetData><row><c r="A2" s="1"><v>60</v></c><c r="C2" t="inlineStr"><is><t>Third</t></is></c></row><row><c r="A3" s="1"><v>61</v></c><c r="B3"><f>A2+1</f></c></row></sheetData></worksheet>
+        ),
+      ),
+    ]),
+  )
+  inspect(
+    doc.content,
+    content=(
+      #|## Visible
+      #|
+      #|| 1900-02-29 |  | Third |
+      #|| --- | --- | --- |
+      #|| 1900-03-01 | =A2+1 |  |
+    ),
+  )
+}
+
+///|
+test "ZIP metadata belongs to the outer document" {
+  let doc = @lib.convert_bytes(
+    archive([("index.html", "<title>Inner</title><p>Body</p>")]),
+  )
+  inspect(doc.metadata["entries"], content="1")
+  assert_false(doc.metadata.contains("title"))
+  assert_true(doc.content.contains("Body"))
+}
+
+///|
+test "OpenDocument keeps cell images and summarizes long runs without losing the following row" {
+  let xml =
+    #|<document><body><spreadsheet><table xmlns:table="table">
+    #|<table-row table:number-rows-repeated="1048553"><table-cell><p>Many</p></table-cell></table-row>
+    #|<table-row><table-cell><frame><image><binary-data>R0lGODlhAgAIAAAAAA==</binary-data></image></frame><p>Last</p></table-cell></table-row>
+    #|</table></spreadsheet></body></document>
+  let doc = @lib.convert_bytes(
+    archive([
+      ("mimetype", "application/vnd.oasis.opendocument.spreadsheet"),
+      ("content.xml", xml),
+    ]),
+    name="sample.ods",
+    options={ ..@lib.Options::default(), images: External("img"), },
+  )
+  inspect(doc.assets.length(), content="1")
+  assert_true(doc.content.contains("1048553"))
+  assert_true(doc.content.contains("Many"))
+  assert_true(doc.content.contains("Last"))
+}
+
+///|
+test "worksheet crosses ZIP blocks and resolves trailing links on sparse row numbers" {
+  let row = "<x:row><x:c t='inlineStr'><x:is><x:t>" +
+    "文".repeat(72) +
+    "</x:t></x:is></x:c></x:row>"
+  let xml = "<x:worksheet xmlns:x='x' xmlns:r='r'><x:sheetData>" +
+    "<x:row r='3'><x:c r='A3' t='inlineStr'><x:is><x:t>First</x:t></x:is></x:c></x:row>" +
+    row.repeat(4096) +
+    "<x:row r='5000'><x:c r='B5000'><x:v>42</x:v></x:c></x:row>" +
+    "</x:sheetData><x:hyperlinks><x:hyperlink ref='B5000' r:id='a'/></x:hyperlinks></x:worksheet>"
+  let doc = @lib.convert_bytes(
+    archive([
+      (
+        "xl/workbook.xml", "<workbook xmlns:r='r'><sheets><sheet name='Data' r:id='a'/></sheets></workbook>",
+      ),
+      (
+        "xl/_rels/workbook.xml.rels", "<Relationships><Relationship Id='a' Type='worksheet' Target='rows.xml'/></Relationships>",
+      ),
+      ("xl/rows.xml", xml),
+      (
+        "xl/_rels/rows.xml.rels", "<Relationships><Relationship Id='a' Type='hyperlink' TargetMode='External' Target='https://example.org/'/></Relationships>",
+      ),
+    ]),
+  )
+  assert_true(doc.content.has_prefix("## Data\n\n| First |  |\n| --- | --- |"))
+  assert_true(doc.content.has_suffix("|  | [42](https://example.org/) |"))
+  inspect(doc.content.split("\n").count(), content="4101")
+  assert_eq(doc.spans[0].end, doc.content.length())
+}

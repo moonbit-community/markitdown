@@ -1,0 +1,48 @@
+import {
+  "LL728/moon_encoding" @encoding,
+  "Xcsa-ee/moonxls/src/xls",
+  "Xpeng/moonmsg" @msg,
+  "bzdhxj/MoonCCITT" @fax,
+  "justjavac/html",
+  "justjavac/xml",
+  "moonbit-community/toml",
+  "moonbit-community/unicode-data/decomposition",
+  "moonbit-community/yaml",
+  "moonbitlang/core/archive/zip",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/compress/zlib",
+  "moonbitlang/core/encoding/base64",
+  "moonbitlang/core/encoding/csv",
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/encoding/utf16",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/hash/crc32",
+  "moonbitlang/core/json",
+  "moonbitlang/core/mime",
+  "moonbitlang/core/path",
+  "moonbitlang/core/string",
+  "moonbitlang/pdflite" @pdf,
+  "moonbitlang/pdflite/content" @pdfops,
+  "moonbitlang/pdflite/core" @pdfcore,
+  "moonbitlang/pdflite/geometry",
+  "moonbitlang/pdflite/reader" @pdfreader,
+  "moonbitlang/pdflite/syntax" @pdfsyntax,
+  "moonbitlang/x/time",
+}
+
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/archive/zip",
+  "moonbitlang/core/compress/zlib",
+  "moonbitlang/core/encoding/utf8",
+} for "test"
+
+supported_targets = "native"
+
+options(
+  "allow-experimental-packages": true,
+)

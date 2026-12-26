@@ -1,0 +1,65 @@
+///|
+/// Build tiny, valid fixtures in memory so binary samples aren't part of
+/// the package. Offsets point to objects, including any binary streams.
+fn pdf(objects : Array[Bytes]) -> Bytes {
+  let start = b"%PDF-1.5\n"
+  let mut data = start
+  let mut xref = "xref\n0 \{objects.length()+1}\n0000000000 65535 f \n"
+  for i, obj in objects {
+    xref += data.length().to_string().pad_start(10, '0') + " 00000 n \n"
+    data = data + @utf8.encode("\{i+1} 0 obj\n") + obj + b"\nendobj\n"
+  }
+  data +
+  @utf8.encode(
+    xref +
+    "trailer\n<< /Size \{objects.length()+1} /Root 1 0 R >>\nstartxref\n\{data.length()}\n%%EOF\n",
+  )
+}
+
+///|
+async test "a page with only annotations retains forms, links and outlines after OCR" {
+  let data = pdf([
+    b"<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>", b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> /Annots [4 0 R 7 0 R 8 0 R 9 0 R 10 0 R] >>",
+    b"<< /Subtype /Text /T (A) /Contents (Visible) >>", b"<< /Type /Outlines /Count 1 /First 6 0 R /Last 6 0 R >>",
+    b"<< /Title (Chapter) /Parent 5 0 R /Dest [3 0 R /Fit] >>", b"<< /Subtype /Widget /FT /Tx /T (Company) /V (Acme) >>",
+    b"<< /Subtype /Widget /FT /Tx /Ff 8192 /T (Password) /V (private) >>", b"<< /Subtype /Text /F 2 /Contents (Invisible) >>",
+    b"<< /Subtype /Link /A << /S /URI /URI (https://example.org) >> >>",
+  ])
+  let doc = @lib.convert_bytes(data)
+  let result = doc.with_ocr(page => "OCR \{page}")
+  assert_true(result.content.contains("OCR 1"))
+  assert_true(result.content.contains("Chapter -> page 1"))
+  assert_true(result.content.contains("A — Visible"))
+  assert_true(result.content.contains("Company — Acme"))
+  assert_true(result.content.contains("https://example.org"))
+  assert_false(result.content.contains("private"))
+  assert_false(result.content.contains("Invisible"))
+  assert_false(result.metadata.contains("pages_without_text"))
+  for span in result.spans {
+    assert_true(span.start < span.end && span.end <= result.content.length())
+  }
+}
+
+///|
+test "PDF keeps repeated image placements, stores one PNG and ignores unused resources" {
+  let ops = b"/A Do /A Do\n"
+  let data = pdf([
+    b"<< /Type /Catalog /Pages 2 0 R >>",
+    b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /A 4 0 R /B 5 0 R >> >> /Contents 6 0 R >>",
+    b"<< /Subtype /Image /Width 8 /Height 1 /BitsPerComponent 1 /ColorSpace /DeviceGray /Filter /CCITTFaxDecode /DecodeParms << /Columns 8 /Rows 1 /K 0 /EndOfBlock false >> /Length 1 >>\nstream\n\x98\nendstream",
+    b"<< /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceRGB /Length 3 >>\nstream\nabc\nendstream",
+    @utf8.encode("<< /Length \{ops.length()} >>\nstream\n") + ops + b"endstream",
+  ])
+  let doc = @lib.convert_bytes(data, options={
+    ..@lib.Options::default(),
+    images: External("images"),
+  })
+  inspect(doc.assets.length(), content="1")
+  inspect(doc.content.split("image01.png").count(), content="3")
+  let png = doc.assets[0].data
+  assert_true(png.has_prefix(b"\x89PNG\r\n\x1a\n"))
+  // One white CCITT run of eight pixels. No PNG filter, white is 1.
+  assert_eq(@zlib.decompress(png[41:png.length() - 16]), b"\x00\xff")
+}

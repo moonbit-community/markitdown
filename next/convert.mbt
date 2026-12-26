@@ -1,0 +1,235 @@
+///|
+fn is_url(s : String) -> Bool {
+  s.has_prefix("http://") || s.has_prefix("https://")
+}
+
+///|
+fn redirect(url : String, location : String) -> String raise {
+  if is_url(location) {
+    return location
+  }
+  guard url.split_once("://") is Some((scheme, rest)) else {
+    raise CliError("invalid URL")
+  }
+  if location.has_prefix("//") {
+    return "\{scheme}:\{location}"
+  }
+  let host = rest.before("/").unwrap_or(rest)
+  let origin = "\{scheme}://\{host}"
+  if location.has_prefix("/") {
+    return origin + location
+  }
+  if location.before("/").unwrap_or(location).contains(":") {
+    raise CliError("unsupported redirect")
+  }
+  let path = rest.after("/").unwrap_or("")
+  let path = path.before("?").unwrap_or(path)
+  let base = path.rev_before("/").unwrap_or("")
+  let next = @path.Path("/\{base}/\{location}").normalize()
+  "\{origin}\{next}"
+}
+
+///|
+async fn convert_url(url : String, options : @lib.Options) -> @lib.Document {
+  let mut current = url
+  for _ in 0..<=5 {
+    let (reply, body) = @http.get_stream(
+      current,
+      headers=Map([
+        (CaseInsensitiveString("User-Agent"), "markitdown/\{VERSION}"),
+      ]),
+    )
+    defer body.close()
+    if reply.code is (301 | 302 | 303 | 307 | 308) &&
+      reply.headers.get(CaseInsensitiveString("Location")) is Some(loc) {
+      current = redirect(current, loc)
+      continue
+    }
+    guard reply.code >= 200 && reply.code < 300 else {
+      raise CliError("HTTP \{reply.code} \{reply.reason}")
+    }
+    let mime = reply.headers
+      .get(CaseInsensitiveString("Content-Type"))
+      .unwrap_or("")
+    let name = if options.format is None &&
+      @lib.format_hint(mime) is Some(kind) &&
+      kind != "txt" {
+      "response." + kind
+    } else {
+      current
+    }
+    return @lib.convert_reader(body, name~, options~)
+  }
+  raise CliError("too many HTTP redirects")
+}
+
+///|
+async fn read_document(
+  source : String,
+  options : @lib.Options,
+) -> @lib.Document {
+  if source == "-" {
+    @lib.convert_reader(@stdio.stdin, options~)
+  } else if is_url(source) {
+    @async.with_timeout(30000, () => convert_url(source, options))
+  } else {
+    @lib.convert_file(
+      source,
+      options~,
+      read_local_images=options.images is External(_),
+    )
+  }
+}
+
+///|
+fn metadata(doc : @lib.Document) -> Map[String, Json] {
+  let assets : Array[Json] = doc.assets.map(a => {
+    "name": a.name,
+    "media_type": a.media_type,
+    "bytes": a.data.length(),
+  })
+  {
+    "format": Json(doc.format),
+    "metadata": Json(doc.metadata),
+    "warnings": Json(doc.warnings),
+    "assets": Json(assets),
+    "spans": Json(doc.spans),
+    "offset_unit": "utf-16",
+  }
+}
+
+///|
+fn render(doc : @lib.Document, output : Output) -> String raise {
+  match output {
+    Markdown => doc.content
+    Debug => {
+      let obj = metadata(doc)
+      obj["markdown"] = Json(doc.content)
+      Json::object(obj).stringify(indent=2)
+    }
+    Rag(size) => {
+      let obj = metadata(doc)
+      obj["chunks"] = Json(doc.chunks(max_chars=size))
+      Json::object(obj).stringify(indent=2)
+    }
+  }
+}
+
+///|
+/// Stage in the destination directory. A failed conversion or short write
+/// leaves the previous file in place, including on a separate volume.
+async fn save(path : String, data : Bytes) -> Unit {
+  let parent = @path.Path(path).dirname()
+  guard @env.rand(12) is Some(random) else {
+    raise CliError("cannot allocate a temporary filename")
+  }
+  let suffix = @hex.encode(random)
+  let tmp = "\{parent}/.markitdown-\{suffix}"
+  let file = @fs.create(tmp, allow_existing=false, permission=0o600)
+  errdefer @fs.remove(tmp, allow_missing=true)
+  {
+    defer file.close()
+    file.write(data)
+  }
+  @fs.rename(tmp, path)
+}
+
+///|
+async fn safe_target(path : String) -> String {
+  let p = @path.Path(path)
+  guard !p.basename().is_empty() && p.basename() != "." && p.basename() != ".." else {
+    raise CliError("expected an output filename")
+  }
+  if @fs.exists(path) {
+    guard @fs.kind(path, follow_symlink=false) is Regular else {
+      raise CliError("refusing to replace non-regular file \{path}")
+    }
+    @fs.realpath(path)
+  } else {
+    let parent = @fs.realpath(p.dirname().to_string())
+    "\{parent}/\{p.basename()}"
+  }
+}
+
+///|
+async fn save_assets(dir : String, assets : Array[@lib.Asset]) -> Unit {
+  if assets.is_empty() {
+    return
+  }
+  @fs.mkdir(dir, allow_existing=true)
+  guard @fs.kind(dir, follow_symlink=false) is Directory else {
+    raise CliError("invalid asset directory \{dir}")
+  }
+  for a in assets {
+    let path = "\{dir}/\{a.name}"
+    if @fs.exists(path) {
+      guard @fs.kind(path, follow_symlink=false) is Regular &&
+        @fs.file_size(path) == a.data.length().to_int64() &&
+        @fs.read_binary(path) == a.data else {
+        raise CliError("asset already exists with different content: \{path}")
+      }
+    } else {
+      @fs.write_binary(path, a.data, create_mode=CreateNew)
+    }
+  }
+}
+
+///|
+async fn convert_one(
+  config : Settings,
+  source : String,
+  target : String,
+  provenance : String?,
+) -> String {
+  let input = if source == "-" || is_url(source) {
+    ""
+  } else {
+    @fs.realpath(source)
+  }
+  let output = if target == "-" { "-" } else { safe_target(target) }
+  guard input != output else {
+    raise CliError("input and output must be different files")
+  }
+  if provenance is Some(path) {
+    let p = safe_target(path)
+    guard p != input && p != output else {
+      raise CliError("provenance must be a separate file")
+    }
+  }
+  let options = if config.assets {
+    guard target != "-" else { raise CliError("--assets needs an output file") }
+    let name = @percent.encode(@path.Path(target).basename())
+    { ..config.options, images: External(name + ".assets"), }
+  } else {
+    config.options
+  }
+  let mut doc = read_document(source, options)
+  if config.ocr is Some(lang) {
+    doc = recognize(source, doc, lang, options)
+  }
+  for warning in doc.warnings {
+    @stdio.stderr.text.write("markitdown: \{source}: \{warning}\n")
+  }
+  if doc.format == "pdf" && doc.content.is_empty() {
+    raise CliError(
+      "PDF contains no extractable text. Try --ocr on a local file.",
+    )
+  }
+  let text = render(doc, config.output)
+  save_assets(target + ".assets", doc.assets)
+  if provenance is Some(path) {
+    save(
+      path,
+      @utf8.encode(Json::object(metadata(doc)).stringify(indent=2) + "\n"),
+    )
+  }
+  if target == "-" {
+    @stdio.stdout.text.write(text)
+    if !text.is_empty() && !text.has_suffix("\n") {
+      @stdio.stdout.text.write("\n")
+    }
+  } else {
+    save(target, @utf8.encode(text))
+  }
+  doc.format
+}

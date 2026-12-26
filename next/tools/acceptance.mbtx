@@ -1,0 +1,227 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Exercise the installed product through its public interfaces, outside
+/// the test runner and without importing the local package into this script.
+async fn cli(
+  exe : String,
+  args : Array[String],
+  code~ : Int32 = 0,
+  input? : String,
+) -> String {
+  let stdin : @process.ProcessInput = if input is Some(path) {
+    FromFile(path)
+  } else {
+    Empty
+  }
+  let p = @process.run(exe, args, stdin~, stdout=Collect, stderr=Collect, accepted_exit_code=_ => {
+    true
+  })
+  let err = p.stderr_text()
+  guard p.exit_code == code && !err.contains("PanicError") else {
+    fail("markitdown \{args.join(" ")} returned \{p.exit_code}: \{err}")
+  }
+  if code != 0 {
+    assert_true(!err.trim().is_empty())
+    assert_eq(p.stdout_binary().length(), 0)
+  }
+  p.stdout_text()
+}
+
+///|
+async fn showcase(exe : String, root : String) -> Unit {
+  let manifest = @fs.read_text(root + "/MANIFEST.tsv")
+  let mut count = 0
+  for i, line in manifest.split("\n").iter2() {
+    if i == 0 || line.trim().is_empty() {
+      continue
+    }
+    let fields = line.split("\t").to_array()
+    let format = fields[0]
+    let path = root + "/" + fields[1].to_owned()
+    let output = cli(exe, [path])
+    let markers = match format {
+      "txt" | "odt" | "eml" => ["Network Working Group", "[Page 61]"]
+      "csv" | "ndjson" | "jsonl" | "ods" | "xml" =>
+        ["earthquake", "0.31045332852058"]
+      "tsv" => ["Protein names", "Homo sapiens"]
+      "srt" | "vtt" => ["00:00:23", "00:09:27", "Could'a gone worse."]
+      "json" => ["licenseListVersion", "ZPL-2.1"]
+      "toml" => ["build-system", "pydantic"]
+      "yaml" => ["Swagger Petstore", "api_key"]
+      "html" =>
+        [
+          "# Web Content Accessibility Guidelines", "https://www.w3.org/TR/WCAG21/",
+        ]
+      "markdown" => ["<picture", "CODE_OF_CONDUCT.md"]
+      "ipynb" => ["# Markdown Cells", "Attachment"]
+      "asciidoc" => ["# Asciidoctor", "Dan Allen"]
+      "tex" => ["# An Example Document", "Ordinary Text", "Displayed Text"]
+      "rst" => ["ReStructuredText Primer", "Docutils project"]
+      "zip" =>
+        ["The Adventures of Sherlock Holmes", "Irene Adler", "Copper Beeches"]
+      "epub" => ["Alice's Adventures in Wonderland", "White Rabbit"]
+      "docx" => ["Driving Licence Data User Guide", "https://www.gov.uk/"]
+      "xlsx" => ["Population estimates", "census/2011/"]
+      "pptx" | "odp" => ["Diabetes Prevention Programme", "Slide 15"]
+      "pdf" => ["Zero Trust Architecture", "3134600.3134629"]
+      _ => fail("Unreviewed showcase: \{path}")
+    }
+    for snippet in markers {
+      guard output.contains(snippet) else {
+        fail("\{format} missing '\{snippet}'")
+      }
+    }
+    count += 1
+  }
+  println("Checked \{count} real documents")
+}
+
+///|
+async fn fixtures(exe : String, root : String) -> Unit {
+  let inputs = root + "/contracts"
+  let rejects = root + "/rejections/epub"
+  for file in @fs.readdir(rejects) {
+    ignore(cli(exe, [rejects + "/" + file], code=1))
+  }
+  let text = cli(exe, [inputs + "/pdf/hardwrap_en.pdf"])
+  assert_true(text.contains("unified document conversion pipeline"))
+  assert_true(text.contains("international text processing"))
+  let page = cli(exe, [inputs + "/pdf/pdf_header_footer_variants_phase15.pdf"])
+  assert_true(page.contains("Body paragraph page 3"))
+  assert_true(page.contains("The core text should be preserved"))
+  assert_false(page.contains("Confidential Footer"))
+  let zip = cli(exe, [inputs + "/zip/zip_mixed_supported_entries.zip"])
+  assert_eq(
+    zip.trim_end(),
+    @fs.read_text(inputs + "/zip/zip_mixed_supported_entries.expected.md").trim_end(),
+  )
+  let epub = cli(exe, [inputs + "/epub/epub_spine_order.epub"])
+  assert_true(
+    epub.find("Chapter Two").unwrap() < epub.find("Chapter One").unwrap(),
+  )
+}
+
+///|
+async fn paths(exe : String, root : String, dir : String) -> Unit {
+  let csv = root + "/csv/csv_basic.csv"
+  let expected = @fs.read_text(root + "/csv/csv_basic.expected.md").trim_end()
+  assert_eq(cli(exe, ["-x", ".csv", "-"], input=csv).trim_end(), expected)
+  assert_eq(cli(exe, ["-m", "text/csv"], input=csv).trim_end(), expected)
+  let source = dir + "/input"
+  @fs.mkdir(source)
+  let doc = source + "/name.txt"
+  @fs.write_text(doc, "Hello 🌙")
+  ignore(cli(exe, [doc, doc], code=1))
+  assert_eq(@fs.read_text(doc), "Hello 🌙")
+  let out = dir + "/with spaces.md"
+  let report = dir + "/report.json"
+  let image = root + "/docx/docx_image_alt_title_basic.docx"
+  let result = cli(exe, [
+    image, "--assets", "--provenance-out", report, "-o", out,
+  ])
+  assert_eq(result, "")
+  assert_true(
+    @fs.read_text(out).contains("with%20spaces.md.assets/image01.png"),
+  )
+  assert_true(
+    @fs.read_binary(out + ".assets/image01.png").has_prefix(
+      b"\x89PNG\r\n\x1a\n",
+    ),
+  )
+  assert_true(
+    @json.parse(@fs.read_text(report))
+    is { "format": "docx", "spans": Array([_, ..]), .. },
+  )
+  let before = @fs.read_binary(out)
+  ignore(cli(exe, [image, out, "--max-input-bytes", "1"], code=1))
+  assert_eq(@fs.read_binary(out), before)
+  assert_true(
+    @json.parse(cli(exe, [doc, "--debug"])) is { "markdown": "Hello 🌙", .. },
+  )
+  assert_true(
+    @json.parse(cli(exe, [doc, "--rag", "--chunk-size", "4"]))
+    is { "chunks": Array([_, _, ..]), .. },
+  )
+  ignore(cli(exe, ["batch"], code=2))
+  let dest = dir + "/results"
+  @fs.write_text(source + "/bad.pdf", "broken")
+  ignore(cli(exe, ["batch", source, dest], code=1))
+  assert_true(
+    @json.parse(@fs.read_text(dest + "/manifest.json"))
+    is { "converted": 1, "failed": 1, .. },
+  )
+  assert_eq(@fs.read_text(dest + "/name.txt.md"), "Hello 🌙")
+  println("Checked file, pipe, asset, provenance, chunk and batch output")
+}
+
+///|
+async fn consumer(dir : String, version : String, registry : Bool) -> Unit {
+  let package_name = "ZSeanYves/markitdown"
+  @fs.write_text(
+    dir + "/moon.mod",
+    (
+      $|name = "example/standalone"
+      $|version = "0.0.1"
+      $|import { "\{package_name}@\{version}", }
+      $|preferred_target = "native"
+    ),
+  )
+  @fs.write_text(
+    dir + "/moon.pkg",
+    (
+      #|import { "ZSeanYves/markitdown/lib" @md, }
+      #|pkgtype(kind: "executable")
+      #|supported_targets = "native"
+    ),
+  )
+  @fs.write_text(
+    dir + "/main.mbt",
+    (
+      #|fn main {
+      #|  let doc = @md.convert_file("sample.html")
+      #|  assert_eq(doc.content, "# Hello")
+      #|  assert_eq(@md.convert_text("Hi").content,"Hi")
+      #|  assert_eq(@md.convert_bytes(b"Hello").chunks(max_chars=3).length(), 2)
+      #|  println("Standalone consumer passed")
+      #|}
+    ),
+  )
+  @fs.write_text(dir + "/sample.html", "<h1>Hello</h1>")
+  if !registry {
+    ignore(
+      @process.run("moon", ["work", "init", ".", @fs.realpath(".")], cwd=dir),
+    )
+  }
+  ignore(@process.run("moon", ["run", "--target", "native", "."], cwd=dir))
+}
+
+///|
+fn main {
+  let args = @env.args()
+  guard args.length() >= 3 else {
+    fail("usage: acceptance.mbtx CLI SAMPLES [--registry]")
+  }
+  let bin = @fs.realpath(args[1])
+  let samples = @fs.realpath(args[2])
+  let dir = @fs.tmpdir(prefix="markitdown")
+  defer @fs.remove(dir, recursive=true)
+  let version = @fs.read_text("moon.mod")
+    .after("version = \"")
+    .unwrap()
+    .before("\"")
+    .unwrap()
+    .to_owned()
+  assert_eq(cli(bin, ["--version"]).trim().to_owned(), "markitdown " + version)
+  paths(bin, samples + "/fixtures/contracts", dir)
+  fixtures(bin, samples + "/fixtures")
+  showcase(bin, samples + "/showcase")
+  consumer(dir, version, args.get(3) == Some("--registry"))
+}

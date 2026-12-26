@@ -21,6 +21,9 @@ env:
 jobs:
   core:
     name: MoonBit core (${{ matrix.os }})
+    defaults:
+      run:
+        working-directory: next
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -28,10 +31,8 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
-            platform: linux-x86_64
             arch: X64
           - os: macos-15
-            platform: macos-arm64
             arch: ARM64
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
@@ -57,12 +58,8 @@ jobs:
         run: moon fmt --check
       - name: Verify generated files
         run: git diff --exit-code
-      - name: Check Native acceptance scripts
-        run: |
-          moon check --target native tools/regression/run_native_regression.mbtx
-          moon check --target native tools/regression/native_install.mbtx
-          moon check --target native --warn-list +73 --deny-warn tools/regression/native_library_benchmark.mbtx
-          moon run --target native tools/regression/native_library_benchmark.mbtx -- --self-test true
+      - name: Check product acceptance script
+        run: moon check --target native --warn-list +73 --deny-warn tools/acceptance.mbtx
       - name: Native debug tests
         run: moon test --target native --no-parallelize
       - name: Native release tests
@@ -71,12 +68,7 @@ jobs:
         run: moon build --target native .
       - name: Native release build
         run: moon build --target native --release .
-      - name: Install local CLI and run independent library consumer
-        run: moon run --target native tools/regression/native_install.mbtx -- --source local --root "$GITHUB_WORKSPACE" --evidence "$RUNNER_TEMP/native-install"
-      - name: Upload installation and consumer evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: native-install-${{ matrix.platform }}
-          path: ${{ runner.temp }}/native-install
-          if-no-files-found: error
+      - name: Install CLI into a clean directory
+        run: moon install ./ --bin "$RUNNER_TEMP/bin"
+      - name: Test installed CLI, real documents and standalone consumer
+        run: moon run --target native tools/acceptance.mbtx -- "$RUNNER_TEMP/bin/markitdown" ../samples

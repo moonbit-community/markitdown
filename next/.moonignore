@@ -1,0 +1,14 @@
+/samples/
+/tools/
+/docs/
+/.github/
+/.tmp/
+/.audit/
+/markitdown-quality-lab/
+/AGENTS.md
+/CONTRIBUTING.md
+/SECURITY.md
+*.trace
+*.profraw
+*.profdata
+*.dSYM/
