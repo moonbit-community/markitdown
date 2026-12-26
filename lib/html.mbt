@@ -44,7 +44,7 @@ fn html_markdown(
     (doc.all("main") catch { _ => [] }) is [main] &&
     (doc.find("nav") catch { _ => None }) is Some(_) &&
     visible_main(main) {
-    let body = html.children(main.children(), 0)
+    let body = html.children(main.children(), 0).text
     if !body.trim().is_empty() {
       return body
     }
@@ -53,7 +53,7 @@ fn html_markdown(
     Some(body) => body.children()
     None => doc.children()
   }
-  html.children(nodes, 0)
+  html.children(nodes, 0).text
 }
 
 ///|
@@ -101,30 +101,39 @@ fn html_hidden(el : @html.Element) -> Bool {
 }
 
 ///|
-/// Keep whitespace between inline nodes, but discard indentation at block edges.
+/// Spaces on either side of inline content belong outside Markdown markers.
+/// A whitespace-only span can still separate two words in its parent.
+priv struct HtmlFragment {
+  text : String
+  leading : Bool
+  trailing : Bool
+}
+
+///|
 fn Html::children(
   self : Html,
   nodes : Array[@html.Node],
   depth : Int32,
-) -> String raise ConvertError {
+) -> HtmlFragment raise ConvertError {
   guard depth <= 128 else { raise Limit("HTML nesting") }
   let buf = StringBuilder()
+  let mut leading = false
+  let mut after_break = false
   let mut gap = ""
   for node in nodes {
     let mut block = false
-    let mut trailing = false
     let value = match node {
       Text(t) => {
         let text = t.value()
         if text.is_empty() {
           continue
         }
-        if gap == "" && text[0] is (' ' | '\n' | '\t' | '\r' | '\u000c') {
-          gap = " "
+        HtmlFragment::{
+          text: compact(text),
+          leading: text[0] is (' ' | '\n' | '\t' | '\r' | '\u000c'),
+          trailing: text[text.length() - 1]
+          is (' ' | '\n' | '\t' | '\r' | '\u000c'),
         }
-        trailing = text[text.length() - 1]
-          is (' ' | '\n' | '\t' | '\r' | '\u000c')
-        compact(text)
       }
       Element(el) => {
         let tag = html_tag(el)
@@ -148,6 +157,7 @@ fn Html::children(
         if tag == "br" {
           if !buf.is_empty() {
             buf.write_string("  \n")
+            after_break = true
           }
           gap = ""
           continue
@@ -193,16 +203,56 @@ fn Html::children(
       }
       _ => continue
     }
-    if value.is_empty() {
+    if !block && value.leading {
+      if buf.is_empty() {
+        leading = true
+      } else if !after_break && gap == "" {
+        gap = " "
+      }
+    }
+    if value.text.is_empty() {
       continue
     }
     if !buf.is_empty() {
       buf.write_string(if block { "\n\n" } else { gap })
     }
-    buf.write_string(value)
-    gap = if block { "\n\n" } else if trailing { " " } else { "" }
+    buf.write_string(value.text)
+    after_break = value.text.has_suffix("\n")
+    gap = if block { "\n\n" } else if value.trailing { " " } else { "" }
   }
-  buf.to_string()
+  { text: buf.to_string(), leading, trailing: gap == " ", }
+}
+
+///|
+fn Html::picture(self : Html, el : @html.Element) -> String raise ConvertError {
+  let alt = el.get_attr("alt").unwrap_or(el.get_attr("title").unwrap_or(""))
+  let src = el.get_attr("src").unwrap_or("").trim().to_owned()
+  let src = if src.is_empty() ||
+    (self.out.options.images is AltText && src[:11].to_lower() == "data:image/") {
+    el.get_attr("data-src").unwrap_or(src)
+  } else {
+    src
+  }
+  if src[:11].to_lower().has_prefix("data:image/") {
+    if self.out.options.images is AltText {
+      return compact(alt)
+    }
+    if src.split_once(",") is Some((meta, encoded)) &&
+      meta.to_lower().has_suffix(";base64") {
+      let data = @base64.decode(encoded, ignore_whitespace=true) catch {
+        _ => {
+          self.out.warn("Malformed inline image")
+          return compact(alt)
+        }
+      }
+      return self.out.image(data, alt)
+    }
+    return compact(alt)
+  }
+  if self.image is Some(resolve) {
+    return resolve(src, alt)
+  }
+  return image_link(alt, web_reference(self.base, src))
 }
 
 ///|
@@ -211,42 +261,10 @@ fn Html::element(
   el : @html.Element,
   tag : String,
   depth : Int32,
-) -> String raise ConvertError {
-  match tag {
-    "hr" => return "---"
-    "img" => {
-      let alt = el.get_attr("alt").unwrap_or(el.get_attr("title").unwrap_or(""))
-      let src = el.get_attr("src").unwrap_or("").trim().to_owned()
-      let src = if src.is_empty() ||
-        (
-          self.out.options.images is AltText &&
-          src[:11].to_lower() == "data:image/"
-        ) {
-        el.get_attr("data-src").unwrap_or(src)
-      } else {
-        src
-      }
-      if src[:11].to_lower().has_prefix("data:image/") {
-        if self.out.options.images is AltText {
-          return compact(alt)
-        }
-        if src.split_once(",") is Some((meta, encoded)) &&
-          meta.to_lower().has_suffix(";base64") {
-          let data = @base64.decode(encoded, ignore_whitespace=true) catch {
-            _ => {
-              self.out.warn("Malformed inline image")
-              return compact(alt)
-            }
-          }
-          return self.out.image(data, alt)
-        }
-        return compact(alt)
-      }
-      if self.image is Some(resolve) {
-        return resolve(src, alt)
-      }
-      return image_link(alt, web_reference(self.base, src))
-    }
+) -> HtmlFragment raise ConvertError {
+  let text = match tag {
+    "hr" => "---"
+    "img" => self.picture(el)
     "pre" => {
       let mut lang = ""
       for child in el.children() {
@@ -260,42 +278,41 @@ fn Html::element(
           }
         }
       }
-      return fence(el.text().trim_start(chars="\n"), lang)
+      fence(el.text().trim_start(chars="\n"), lang)
     }
-    "code" | "kbd" | "samp" => return inline_code(el.text())
-    "ul" | "ol" => return self.list(el, depth)
-    "table" => return self.table(el, depth)
-    "svg" => return el.get_attr("aria-label").unwrap_or(compact(el.text()))
-    "math" =>
-      if (el.find("annotation") catch { _ => None }) is Some(formula) {
-        return "$" + formula.text() + "$"
+    "code" | "kbd" | "samp" => inline_code(el.text())
+    "ul" | "ol" => self.list(el, depth)
+    "table" => self.table(el, depth)
+    "svg" => el.get_attr("aria-label").unwrap_or(compact(el.text()))
+    "math" if (el.find("annotation") catch { _ => None }) is Some(formula) =>
+      "$" + formula.text() + "$"
+    _ => {
+      let content = self.children(el.children(), depth)
+      let body = content.text
+      let text = match tag {
+        "a" =>
+          link(
+            body,
+            web_reference(self.base, el.get_attr("href").unwrap_or("")),
+            title=el.get_attr("title").unwrap_or(""),
+          )
+        _ if body.is_empty() => return content
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" =>
+          heading(tag[1].to_int() - 48, body)
+        "strong" | "b" | "summary" | "dt" => "**" + body + "**"
+        "em" | "i" | "figcaption" => "*" + body + "*"
+        "del" | "s" | "strike" => "~~" + body + "~~"
+        "sup" => "<sup>" + body + "</sup>"
+        "sub" => "<sub>" + body + "</sub>"
+        "blockquote" => quoted(body)
+        "q" => "“" + body + "”"
+        "dd" => ": " + body
+        _ => return content
       }
-    _ => ()
+      return { ..content, text, }
+    }
   }
-  let body = self.children(el.children(), depth)
-  if tag == "a" {
-    return link(
-      body,
-      web_reference(self.base, el.get_attr("href").unwrap_or("")),
-      title=el.get_attr("title").unwrap_or(""),
-    )
-  }
-  if body.is_empty() {
-    return ""
-  }
-  match tag {
-    "h1" | "h2" | "h3" | "h4" | "h5" | "h6" =>
-      heading(tag[1].to_int() - 48, body)
-    "strong" | "b" | "summary" | "dt" => "**" + body + "**"
-    "em" | "i" | "figcaption" => "*" + body + "*"
-    "del" | "s" | "strike" => "~~" + body + "~~"
-    "sup" => "<sup>" + body + "</sup>"
-    "sub" => "<sub>" + body + "</sub>"
-    "blockquote" => quoted(body)
-    "q" => "“" + body + "”"
-    "dd" => ": " + body
-    _ => body
-  }
+  { text, leading: false, trailing: false, }
 }
 
 ///|
@@ -319,7 +336,7 @@ fn Html::list(
     guard child is Element(li) && html_tag(li) == "li" && !html_hidden(li) else {
       continue
     }
-    let body = self.children(li.children(), depth)
+    let body = self.children(li.children(), depth).text
     if body.is_empty() {
       continue
     }
@@ -384,7 +401,7 @@ fn Html::table(
         raise Limit("HTML table columns")
       }
       check_shape(tr.length(), values.length() + cols)
-      let text = self.children(cell.children(), depth)
+      let text = self.children(cell.children(), depth).text
       for j in 0..<cols {
         if height > 1 {
           spans[values.length()] = i + height

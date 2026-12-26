@@ -37,6 +37,31 @@ test "HTML preserves inline boundaries, entities and block structure" {
 }
 
 ///|
+test "HTML collapses whitespace across inline elements outside Markdown delimiters" {
+  let source =
+    #|<p><span>Hello </span><span>world</span></p>
+    #|<p>One<span><em>  two </em></span><a href="next"> three </a>four.</p>
+    #|<p>   <b> Start </b><span> </span> <i>end </i>  </p>
+    #|<p>left<span> <span hidden>skip</span></span>right<br/>  next</p>
+    #|<p><span>月</span><span>兔</span><span>!</span></p>
+  inspect(
+    @lib.convert_text(source).content,
+    content=(
+      #|Hello world
+      #|
+      #|One *two* [three](next) four.
+      #|
+      #|**Start** *end*
+      #|
+      $|left right\{"  "}
+      #|next
+      #|
+      #|月兔!
+    ),
+  )
+}
+
+///|
 test "HTML links, unsafe schemes and untrusted image input" {
   let source =
     #|<p><a href="HTTPS://example.org/a b(1)">link</a> and <a href="java&#x73;cript:go()">text</a></p>
