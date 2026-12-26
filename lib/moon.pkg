@@ -1,5 +1,5 @@
 import {
-  "LL728/moon_encoding" @encoding,
+  "Fyx-9998/mbchardet" @encoding,
   "Xcsa-ee/moonxls/src/xls",
   "Xpeng/moonmsg" @msg,
   "bzdhxj/MoonCCITT" @fax,
@@ -17,7 +17,6 @@ import {
   "moonbitlang/core/encoding/csv",
   "moonbitlang/core/encoding/html" @entities,
   "moonbitlang/core/encoding/percent",
-  "moonbitlang/core/encoding/utf16",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/hash/crc32",
   "moonbitlang/core/json",

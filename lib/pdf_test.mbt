@@ -17,6 +17,38 @@ fn pdf(objects : Array[Bytes]) -> Bytes {
 }
 
 ///|
+test "PDF tables preserve empty cells and adjacent text runs stay intact" {
+  let commands =
+    #|BT /F1 10 Tf
+    #|1 0 0 1 35 175 Tm (Identity) Tj 1 0 0 1 180 175 Tm (Sales) Tj
+    #|1 0 0 1 10 160 Tm (Name) Tj 1 0 0 1 80 160 Tm (Code) Tj
+    #|1 0 0 1 150 160 Tm (Units) Tj 1 0 0 1 220 160 Tm (Amount) Tj
+    #|1 0 0 1 10 145 Tm (Atlas) Tj 1 0 0 1 150 145 Tm (4) Tj 1 0 0 1 220 145 Tm (80) Tj
+    #|1 0 0 1 10 130 Tm (Total) Tj 1 0 0 1 220 130 Tm (80) Tj
+    #|1 0 0 1 150 90 Tm (Rate) Tj 1 0 0 1 220 90 Tm (Cost) Tj
+    #|1 0 0 1 10 75 Tm (Parts) Tj 1 0 0 1 220 75 Tm (30) Tj
+    #|1 0 0 1 10 60 Tm (Work) Tj 1 0 0 1 150 60 Tm (6) Tj 1 0 0 1 220 60 Tm (12) Tj
+    #|1 0 0 1 10 20 Tm (Complete left column) Tj 1 0 0 1 90 20 Tm (Right column) Tj
+    #|ET
+  let ops = @utf8.encode(commands + "\n")
+  let data = pdf([
+    b"<< /Type /Catalog /Pages 2 0 R >>",
+    b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    @utf8.encode("<< /Length \{ops.length()} >>\nstream\n") + ops + b"endstream",
+  ])
+  let content = @lib.convert_bytes(data).content
+  assert_true(content.contains("| Identity |  | Sales |  |"))
+  assert_true(content.contains("| Atlas |  | 4 | 80 |"))
+  assert_true(content.contains("| Total |  |  | 80 |"))
+  assert_true(content.contains("|  | Rate | Cost |"))
+  assert_true(content.contains("| Parts |  | 30 |"))
+  assert_true(content.contains("Complete left column"))
+  assert_true(content.contains("Right column"))
+}
+
+///|
 test "PDF font maps with radical glyphs yield searchable Chinese and preserve full-width punctuation" {
   let cmap = @utf8.encode(
     (

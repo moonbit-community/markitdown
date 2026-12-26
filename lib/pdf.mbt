@@ -1,14 +1,72 @@
 ///|
-fn PdfLine::aligned(self : PdfLine, other : PdfLine) -> Bool {
-  if self.columns.length() != other.columns.length() {
-    return false
+fn PdfLine::project(
+  self : PdfLine,
+  columns : Array[Double],
+  first~ : Bool,
+) -> Array[String]? {
+  if self.columns.length() == columns.length() {
+    for i, x in self.columns {
+      if (columns[i] - x).abs() > self.em {
+        return None
+      }
+    }
+    return Some(self.cells)
   }
+  guard self.columns.length() < columns.length() else { return None }
+  let row = []
   for i, x in self.columns {
-    if (other.columns[i] - x).abs() > self.em {
-      return false
+    while row.length() + 1 < columns.length() &&
+          columns[row.length() + 1] <= x + self.em {
+      row.push("")
+    }
+    let pos = row.length()
+    guard pos < columns.length() && x >= columns[pos] - self.em else {
+      return None
+    }
+    // A grouped heading can be centered over more than one column.
+    if x > columns[pos] + self.em && !(first && pos + 1 < columns.length()) {
+      return None
+    }
+    row.push(self.cells[i])
+  }
+  Some(row)
+}
+
+///|
+/// Use the fullest of the heading and first two data rows as the grid.
+/// Rows with missing cells must still line up with its column starts.
+fn pdf_rows(
+  lines : ArrayView[PdfLine],
+) -> Array[Array[String]] raise ConvertError {
+  fn nearby(i : Int32) -> Bool {
+    let gap = lines[i - 1].y - lines[i].y
+    lines[i].cells.length() >= 2 && gap > 0 && gap < 3.5 * lines[0].em
+  }
+  let mut columns = lines[0].columns
+  let mut rows = [lines[0].cells]
+  for i in 1..<lines.length().min(3) {
+    guard nearby(i) else { break }
+    let candidate = lines[i].columns
+    guard candidate.length() > columns.length() else { continue }
+    let expanded = []
+    for n, part in lines[:i] {
+      guard part.project(candidate, first=n == 0) is Some(row) else { break }
+      expanded.push(row)
+    }
+    if expanded.length() == i {
+      expanded.push(lines[i].cells)
+      rows = expanded
+      columns = candidate
     }
   }
-  true
+  for i in rows.length()..<lines.length() {
+    guard nearby(i) && lines[i].project(columns, first=false) is Some(row) else {
+      break
+    }
+    check_shape(i + 1, columns.length())
+    rows.push(row)
+  }
+  rows
 }
 
 ///|
@@ -50,15 +108,11 @@ fn pdf_text(
       continue
     }
     if line.cells.length() > 1 {
-      let start = i - 1
-      while i < lines.length() &&
-            line.aligned(lines[i]) &&
-            lines[i - 1].y - lines[i].y < 3.5 * line.em {
-        i += 1
-      }
-      if i - start >= 2 {
+      let rows = pdf_rows(lines[i - 1:])
+      if rows.length() >= 2 {
+        i += rows.length() - 1
         flush()
-        blocks.push(table(lines[start:i].map(row => row.cells), 0x1fffffff))
+        blocks.push(table(rows, 0x1fffffff))
         previous = None
         continue
       }

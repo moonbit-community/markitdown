@@ -3,7 +3,7 @@ name = "ZSeanYves/markitdown"
 version = "0.9.0"
 
 import {
-  "LL728/moon_encoding@0.3.0",
+  "Fyx-9998/mbchardet@0.1.0",
   "Xcsa-ee/moonxls@0.1.0",
   "Xpeng/moonmsg@0.2.2",
   "bzdhxj/MoonCCITT@0.2.1",

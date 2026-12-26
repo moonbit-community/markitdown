@@ -254,7 +254,11 @@ fn Html::element(
   }
   let body = self.children(el.children(), depth)
   if tag == "a" {
-    return link(body, self.resolve(el.get_attr("href").unwrap_or("")))
+    return link(
+      body,
+      self.resolve(el.get_attr("href").unwrap_or("")),
+      title=el.get_attr("title").unwrap_or(""),
+    )
   }
   if body.is_empty() {
     return ""

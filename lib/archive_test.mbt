@@ -58,16 +58,22 @@ test "EPUB follows package-relative spine order, missing items are reported" {
         "META-INF/container.xml", "<container><rootfile full-path='OPS/Book.opf'/></container>",
       ),
       (
-        "OPS/Book.opf", "<package><metadata><title>My Book</title></metadata><manifest><item id='b' href='b.xhtml'/><item id='a' href='a%20file.xhtml'/></manifest><spine><itemref idref='b'/><itemref idref='lost'/><itemref idref='a'/></spine></package>",
+        "OPS/Book.opf", "<package><metadata><title>My Book</title><creator>Li</creator><creator>Xu</creator><description>&lt;p&gt;Summary&lt;/p&gt;</description></metadata><manifest><item id='b' href='b.xhtml'/><item id='a' href='a%20file.xhtml'/></manifest><spine><itemref idref='b'/><itemref idref='lost'/><itemref idref='a'/></spine></package>",
       ),
       ("OPS/a file.xhtml", "<html><p>Last</p></html>"),
       ("OPS/b.xhtml", "<html><p>First</p></html>"),
     ]),
   )
-  inspect(doc.content, content="First\n\nLast")
+  inspect(
+    doc.content,
+    content="# My Book\n\n**Authors:** Li, Xu\n\nSummary\n\nFirst\n\nLast",
+  )
   inspect(doc.metadata["title"], content="My Book")
+  inspect(doc.metadata["creator"], content="Li, Xu")
   inspect(doc.warnings.length(), content="1")
-  inspect(doc.spans[1].source, content="OPS/a file.xhtml")
+  assert_eq(doc.spans.map(s => s.source), [
+    "OPS/Book.opf", "OPS/b.xhtml", "OPS/a file.xhtml",
+  ])
 }
 
 ///|

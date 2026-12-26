@@ -26,9 +26,11 @@ Omit the destination to print Markdown. Diagnostics go to stderr. A single
 dash selects stdin or stdout. Without a filename, the CLI detects common
 binary formats, HTML, subtitle cues and consistently delimited tables. For
 ambiguous inputs such as ragged rows, `-x csv`, `-x .xlsx`,
-`--format xlsx` or `-m text/csv` supplies an explicit format. `-c gbk` selects
-the input encoding. Use `markitdown --help` or `markitdown --capabilities`
-for installed options and the JSON format list.
+`--format xlsx` or `-m text/csv` supplies an explicit format. For text without
+an encoding declaration, the converter first tries UTF-8 and then estimates
+the encoding from a sample. Short inputs can be ambiguous. Specify `-c gbk`
+or `-c cp932` to select the encoding. Use `markitdown --help` or
+`markitdown --capabilities` for installed options and the JSON format list.
 
 | Documents | What is extracted |
 | --- | --- |
@@ -36,7 +38,7 @@ for installed options and the JSON format list.
 | DOCX, PPTX, XLSX, XLS | Paragraphs, lists, tables, sheets, slide notes, comments, cached chart or formula values and embedded pictures where available |
 | ODT, ODS, ODP | Text, lists, worksheets, presentations and notes |
 | HTML, XML, RSS, Atom | Headings, lists, links, tables, feeds, record sets and preserved XML |
-| ZIP, EPUB | Nested entries in filename order, book navigation and chapters in spine order |
+| ZIP, EPUB | Nested entries in filename order, book title, authors, description, navigation and chapters in spine order |
 | EML, Outlook MSG | Headers, message bodies, inline pictures, attachments and embedded messages |
 | CSV, TSV, JSON, JSONL, NDJSON, YAML, TOML | Tables, structured sections and code blocks |
 | IPYNB | Markdown, fenced source, cell outputs and image attachments |
@@ -161,7 +163,8 @@ The external quality corpus is optional. The checked-in test fixtures and
 showcase documents have their own
 [provenance and licenses](https://github.com/moonbit-community/markitdown/blob/main/samples/README.md).
 The implementation uses [MoonBit core](https://github.com/moonbitlang/core)
-for archive access, I/O and CLI parsing. [pdflite](https://github.com/moonbitlang/pdflite)
+for archive access, I/O and CLI parsing. [mbchardet](https://github.com/Fyx-9998/mbchardet)
+handles encoding detection and legacy text. [pdflite](https://github.com/moonbitlang/pdflite)
 supplies PDF graphics state, font decoding and glyph geometry.
 [MoonCCITT](https://github.com/bzdhxj/MoonCCITT) decodes fax and JBIG2
 images for PNG export. Like

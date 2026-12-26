@@ -13,6 +13,7 @@ test "a whitespace-only MIME separator preserves the first paragraph and folded 
   let raw = b"Subject: A\r\n folded subject\r\n \t\r\nFirst line: text.\r\n\r\nSecond line."
   let doc = @lib.convert_bytes(raw, name="folded.eml")
   inspect(doc.metadata["subject"], content="A folded subject")
+  assert_true(doc.content.contains("**Subject:** A folded subject"))
   assert_true(doc.content.contains("First line: text.\n\nSecond line."))
 }
 

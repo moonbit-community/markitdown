@@ -1,4 +1,12 @@
 ///|
+test "link titles preserve quotes without closing the destination" {
+  let source =
+    #|<p><a href="book" title='Part "A"'>Read</a></p>
+  let doc = @lib.convert_text(source)
+  inspect(doc.content, content="[Read](book \"Part \\\"A\\\"\")")
+}
+
+///|
 test "HTML preserves inline boundaries, entities and block structure" {
   let source =
     #|<!doctype html><head><title>About</title></head>

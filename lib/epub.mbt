@@ -32,13 +32,18 @@ fn render_epub(book : Archive) -> Unit raise ConvertError {
   let mut cover = None
   let mut cover_id = ""
   if opf.find("metadata") is Some(meta) {
+    let authors = []
     for el in meta.elements() {
       let key = el.local_name()
       if key == "meta" && el.get_attr("name") == Some("cover") {
         cover_id = el.get_attr("content").unwrap_or("")
+      } else if key == "creator" {
+        let author = compact(el.text())
+        if !author.is_empty() {
+          authors.push(author)
+        }
       } else if key
         is ("title"
-        | "creator"
         | "language"
         | "publisher"
         | "date"
@@ -47,6 +52,24 @@ fn render_epub(book : Archive) -> Unit raise ConvertError {
         out.metadata[key] = compact(el.text())
       }
     }
+    let start = out.length
+    if out.metadata.get("title") is Some(title) {
+      out.block(heading(1, title))
+    }
+    if !authors.is_empty() {
+      out.metadata["creator"] = authors.join(", ")
+      out.block("**Authors:** " + out.metadata["creator"])
+    }
+    if out.metadata.get("description") is Some(text) {
+      out.block(
+        if text.contains("<") {
+          html_markdown(out, text, None)
+        } else {
+          text
+        },
+      )
+    }
+    out.mark(start, path)
   }
   for item in manifest.all("item") {
     guard item.get_attr("id") is Some(id) &&

@@ -3,7 +3,7 @@ fn mail_header(
   out : Writer,
   fields : Map[String, String],
 ) -> Unit raise ConvertError {
-  let rows = [["Field", "Value"]]
+  let lines = []
   for
     name in [
       "Subject", "From", "To", "Cc", "Date", "Message-ID", "Parts", "Attachments",
@@ -11,11 +11,18 @@ fn mail_header(
     let key = name.to_lower()
     if fields.get(key) is Some(value) && !value.is_empty() {
       out.metadata[key] = value
-      rows.push([name, value])
+      lines.push("**\{name}:** " + compact(value))
     }
   }
-  if rows.length() > 1 {
-    out.table(rows)
+  if !lines.is_empty() {
+    let standalone = out.length == 0
+    if standalone {
+      out.block("# Email Message")
+    }
+    out.block(lines.join("  \n"))
+    if standalone {
+      out.block("## Content")
+    }
   }
 }
 
@@ -25,11 +32,26 @@ fn render_msg(out : Writer, data : Bytes) -> Unit raise ConvertError {
     e => raise Invalid("MSG: " + e.reason())
   }
   let env = message.envelope
-  let names = env.recipients.map(r => r.address.unwrap_or(r.name.unwrap_or("")))
+  fn contact(address : String?, name : String?) -> String {
+    if address is Some(s) && !s.trim().is_empty() {
+      s
+    } else {
+      name.unwrap_or("")
+    }
+  }
+  fn recipients(kind : String) -> String {
+    env.recipients
+    .iter()
+    .filter(r => r.kind == kind)
+    .map(r => contact(r.address, r.name))
+    .filter(s => !s.trim().is_empty())
+    .join(", ")
+  }
   mail_header(out, {
     "subject": env.subject.unwrap_or(""),
-    "from": env.sender_address.unwrap_or(env.sender_name.unwrap_or("")),
-    "to": names.join(", "),
+    "from": contact(env.sender_address, env.sender_name),
+    "to": recipients("to"),
+    "cc": recipients("cc"),
   })
   if env.html is Some(s) && !s.trim().is_empty() {
     out.block(html_markdown(out, s, None))

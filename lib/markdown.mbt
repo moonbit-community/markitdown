@@ -104,7 +104,7 @@ fn destination(raw : StringView) -> String? {
 }
 
 ///|
-fn link(label : StringView, raw : StringView) -> String {
+fn link(label : StringView, raw : StringView, title~ : String = "") -> String {
   let label = label.trim()
   guard destination(raw) is Some(url) else { return label.to_owned() }
   let name = if label.is_empty() {
@@ -114,7 +114,13 @@ fn link(label : StringView, raw : StringView) -> String {
   } else {
     label_text(label)
   }
-  "[\{name}](\{url})"
+  if title.trim().is_empty() {
+    return "[\{name}](\{url})"
+  }
+  let tooltip = compact(title)
+    .replace_all(old="\\", new="\\\\")
+    .replace_all(old="\"", new="\\\"")
+  "[\{name}](\{url} \"\{tooltip}\")"
 }
 
 ///|

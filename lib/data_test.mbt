@@ -131,6 +131,32 @@ test "typed conversion errors and limits" {
 }
 
 ///|
+test "detect unlabelled legacy text and reject invalid explicit encodings" {
+  let japanese = b"\x96\xbc\x91\x4f,\x8f\x5a\x8f\x8a\r\n\x88\xc9\x93\xa1,\x93\x8c\x8b\x9e\x93\x73\r\n\x8f\xac\x97\xd1,\x8b\x9e\x93\x73\x8e\x73\r\n\x8d\x82\x8b\xb4,\x91\xe5\x8d\xe3\x95\x7b\r\n"
+  let doc = @lib.convert_bytes(japanese)
+  inspect(doc.format, content="csv")
+  assert_true(doc.content.contains("| 小林 | 京都市 |"))
+  let opts = @lib.Options::default()
+  let explicit = @lib.convert_bytes(japanese, options={
+    ..opts,
+    charset: Some("cp932"),
+  })
+  assert_eq(doc.content, explicit.content)
+  let chinese = b"\xd0\xd5\xc3\xfb,\xb5\xd8\xc7\xf8\n\xd0\xa1\xc3\xf7,\xb1\xb1\xbe\xa9\n\xc0\xee\xc3\xb7,\xc4\xcf\xbe\xa9\n\xd5\xc5\xbe\xfc,\xce\xe4\xba\xba\n"
+  assert_true(
+    @lib.convert_bytes(chinese).content.contains("| 小明 | 北京 |"),
+  )
+  try
+    @lib.convert_bytes(b"\x82", options={ ..opts, charset: Some("shift_jis"), })
+  catch {
+    Invalid(_) => ()
+    e => raise e
+  } noraise {
+    _ => fail("truncated character")
+  }
+}
+
+///|
 test "BOM, charset override and filename hints" {
   let xml = b"<?xml version='1.0'?><font font-charset='x-symbol'>ok</font>"
   assert_true(@lib.convert_bytes(xml).content.contains("ok"))

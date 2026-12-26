@@ -1,5 +1,6 @@
 ///|
 priv struct Glyph {
+  origin : Double
   x : Double
   y : Double
   end : Double
@@ -52,12 +53,10 @@ fn PdfFontCache::read(
     second.charcode != 0x7f {
     let key = code * 256 + second.charcode
     if !self.characters.contains(key) &&
-      @encoding.decode(
+      @encoding.Gbk.decode(
         Bytes::from_array([code.to_byte(), second.charcode.to_byte()]),
-        "gbk",
       )
-      is Ok(value) &&
-      !value.contains_char('\ufffd') {
+      is Ok(value) {
       self.characters[key] = value
     }
     if self.characters.get(key) is Some(text) {
@@ -122,7 +121,7 @@ fn font_fallback(font : @pdf.PdfFont) -> FontFallback {
         (
           raw.get(1) is Some(b) &&
           b >= 128 &&
-          @encoding.decode(raw, "gbk") is Ok(text) &&
+          @encoding.Gbk.decode(raw) is Ok(text) &&
           (
             text.contains("宋") ||
             text.contains("黑体") ||
@@ -340,6 +339,7 @@ fn PageText::collect(
           characters: Map([]),
         })
         let mut index = 0
+        let mut origin = None
         while index < placed.glyphs.length() {
           let glyph = placed.glyphs[index]
           let (text, advance, next) = decoder.read(state, placed.glyphs, index)
@@ -362,7 +362,7 @@ fn PageText::collect(
             // depends on whether the font supplied vertical metrics.
             let x = if glyph.advance_y > 0.0 { m.f } else { -m.f }
             let end = x + (m.d * glyph.advance_y).abs()
-            self.rotated.push({ x, y: m.e, end, em, text, })
+            self.rotated.push({ origin: x, x, y: m.e, end, em, text, })
             continue
           }
           let vertical = m.b.abs() > m.a.abs()
@@ -372,7 +372,10 @@ fn PageText::collect(
           let y = sign * (if vertical { -m.e } else { m.f })
           let end = x + scale.abs() * advance
           let target = if vertical { self.rotated } else { self.glyphs }
-          target.push({ x, y, end, em, text, })
+          if origin is None {
+            origin = Some(x)
+          }
+          target.push({ origin: origin.unwrap(), x, y, end, em, text, })
         }
         state = { ..state, text_state: placed.text_state, }
       }
@@ -463,7 +466,15 @@ fn arrange_lines(
     }
     let row = glyphs[pos:end].to_owned()
     pos = end
-    row.sort_by_key(g => g.x)
+    // The last glyphs of a long label can overlap the next column. Order
+    // complete text runs first so that two words do not interleave.
+    row.sort_by((a, b) => {
+      if a.origin == b.origin {
+        a.x.compare(b.x)
+      } else {
+        a.origin.compare(b.origin)
+      }
+    })
     let columns = []
     let cells = []
     let buf = StringBuilder()
@@ -482,7 +493,7 @@ fn arrange_lines(
           (g.y - p.y).abs() < g.em * 0.05 {
           continue
         }
-        if gap > 1.3 * g.em {
+        if gap > 1.3 * g.em || (g.x < p.x && g.origin - p.origin > g.em) {
           cells.push(pdf_cell(buf.to_string()))
           buf.reset()
           columns.push(g.x)
