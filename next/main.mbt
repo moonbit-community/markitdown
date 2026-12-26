@@ -25,6 +25,7 @@ priv struct Settings {
   output : Output
   assets : Bool
   ocr : String?
+  transcribe : String?
 }
 
 ///|
@@ -58,6 +59,10 @@ fn command(batch : Bool) -> @argparse.Command {
     ]),
     OptionArg("mime-type", short='m', about="Input MIME type"),
     OptionArg("charset", short='c', about="Input character encoding, e.g. gbk"),
+    OptionArg(
+      "transcribe",
+      about="Transcribe local audio with FFmpeg and a whisper.cpp model file",
+    ),
     OptionArg(
       "chunk-size",
       about="Maximum UTF-16 units per RAG chunk (default 2000)",
@@ -195,7 +200,13 @@ fn settings(m : @argparse.Matches) -> Settings raise {
   } else {
     None
   }
-  { options, output, assets: flag(m, "assets"), ocr, }
+  {
+    options,
+    output,
+    assets: flag(m, "assets"),
+    ocr,
+    transcribe: option(m, "transcribe"),
+  }
 }
 
 ///|

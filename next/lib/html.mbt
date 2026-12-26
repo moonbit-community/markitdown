@@ -6,12 +6,12 @@ priv struct Html {
 }
 
 ///|
-fn render_html(
+fn html_markdown(
   out : Writer,
   source : String,
   image : ((String, String) -> String raise ConvertError)?,
   name~ : String = "",
-) -> Unit raise ConvertError {
+) -> String raise ConvertError {
   let doc = @html.parse(source)
   if (doc.find("title") catch { _ => None }) is Some(title) &&
     !out.metadata.contains("title") {
@@ -48,15 +48,14 @@ fn render_html(
     visible_main(main) {
     let body = html.children(main.children(), 0)
     if !body.trim().is_empty() {
-      out.block(body)
-      return
+      return body
     }
   }
   let nodes = match (doc.find("body") catch { _ => None }) {
     Some(body) => body.children()
     None => doc.children()
   }
-  out.block(html.children(nodes, 0))
+  html.children(nodes, 0)
 }
 
 ///|

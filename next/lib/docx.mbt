@@ -59,6 +59,8 @@ fn render_docx(part : Part) -> Unit raise ConvertError {
     }
   }
   doc.blocks(body, 0)
+  doc.margins(body, "header", "Headers")
+  doc.margins(body, "footer", "Footers")
   if !doc.references.is_empty() {
     let notes = Map([])
     for tag in ["footnote", "endnote", "comment"] {
@@ -96,6 +98,46 @@ fn render_docx(part : Part) -> Unit raise ConvertError {
       part.book.out.block("## Comments")
       part.book.out.block(comments.join("\n\n"))
     }
+  }
+}
+
+///|
+/// A section may share its first, default and even page parts with other
+/// sections. Read only referenced parts, once, with their own relationships.
+fn Word::margins(
+  self : Word,
+  body : @xml.Element,
+  role : String,
+  heading : String,
+) -> Unit raise ConvertError {
+  let out = self.part.book.out
+  let seen = Set([])
+  let mut first = true
+  for item in body.all(role + "Reference") {
+    guard self.part.rels.get(rid(item)) is Some(rel) &&
+      rel.role == role &&
+      !rel.external &&
+      !seen.contains(rel.target) &&
+      self.part.book.index.contains(rel.target) else {
+      continue
+    }
+    seen.insert(rel.target)
+    let doc = { ..self, part: self.part.book.part(rel.target), }
+    let text = doc.part.root
+      .all("p")
+      .map(p => doc.inline(p, 0))
+      .filter(s => !s.trim().is_empty())
+      .join("  \n")
+    if text.is_empty() {
+      continue
+    }
+    if first {
+      out.block("## " + heading)
+      first = false
+    }
+    let start = out.length
+    out.block(text)
+    out.mark(start, rel.target)
   }
 }
 

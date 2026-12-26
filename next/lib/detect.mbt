@@ -203,7 +203,7 @@ fn render_bytes(
       render_eml(out, data)
       "eml"
     }
-    Some(media) if is_image(media) || media is ("wav" | "mp3" | "m4a") => {
+    Some(media) if is_image(media) || is_audio(media) => {
       render_media(out, data, media)
       media
     }
@@ -229,7 +229,7 @@ fn render_source(
   let format = text_format(text, chosen)
   match format {
     "markdown" | "txt" => out.block(text)
-    "html" => render_html(out, text, None, name~)
+    "html" => out.block(html_markdown(out, text, None, name~))
     "xml" => render_xml(out, text)
     "csv" | "tsv" => render_delimited(out, text, format)
     "json" | "jsonl" | "yaml" | "toml" | "ipynb" => {

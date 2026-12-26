@@ -199,9 +199,9 @@ fn Archive::image(
 }
 
 ///|
-fn Archive::html(self : Archive, name : String) -> Unit raise ConvertError {
+fn Archive::html(self : Archive, name : String) -> String raise ConvertError {
   let source = decode(self.read(name), None)
-  render_html(
+  html_markdown(
     self.out,
     source,
     Some((src, alt) => {
@@ -265,7 +265,7 @@ fn render_zip(book : Archive, depth : Int32) -> Unit raise ConvertError {
     }
     try {
       if aliases.get(extension(name)) is Some("html") {
-        book.html(name)
+        out.block(book.html(name))
       } else {
         ignore(render_bytes(out, book.read(name), name, depth + 1))
       }

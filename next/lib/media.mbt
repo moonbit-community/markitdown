@@ -313,6 +313,35 @@ fn m4a_info(
 }
 
 ///|
+fn is_audio(format : String) -> Bool {
+  format is ("wav" | "mp3" | "m4a")
+}
+
+///|
+/// Append a locally supplied transcript to an audio document. Other formats
+/// pass through without invoking the recognizer, including in mixed batches.
+pub async fn Document::with_transcript(
+  self : Document,
+  transcribe : async () -> String,
+  max_output_chars~ : Int32 = Options::default().max_output_chars,
+) -> Document {
+  if !is_audio(self.format) {
+    return self
+  }
+  let text = transcribe().trim()
+  if text.is_empty() {
+    return { ..self, warnings: self.warnings + ["No speech detected"], }
+  }
+  let out = Writer({ ..Options::default(), max_output_chars, })
+  out.append(self.content)
+  out.block("## Transcript")
+  let start = out.length
+  out.block(text)
+  out.mark(start, "transcript")
+  { ..self, content: out.buf.to_string(), spans: self.spans + out.spans, }
+}
+
+///|
 fn render_media(
   out : Writer,
   data : Bytes,

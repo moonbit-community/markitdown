@@ -104,7 +104,7 @@ fn render_feed(out : Writer, root : @xml.Element) -> Unit raise ConvertError {
   }
   let desc = field(channel, "description")
   if desc != "" {
-    render_html(out, desc, None)
+    out.block(html_markdown(out, desc, None))
   }
   for
     item in root.all(if root.local_name() == "feed" { "entry" } else { "item" }) {
@@ -125,7 +125,7 @@ fn render_feed(out : Writer, root : @xml.Element) -> Unit raise ConvertError {
     for tag in ["encoded", "content", "description", "summary"] {
       let value = field(item, tag)
       if value != "" {
-        render_html(out, value, None)
+        out.block(html_markdown(out, value, None))
         break
       }
     }

@@ -211,6 +211,12 @@ async fn convert_one(
   if config.ocr is Some(lang) {
     doc = recognize(source, doc, lang, options)
   }
+  if config.transcribe is Some(model) {
+    doc = doc.with_transcript(
+      () => transcribe(source, model),
+      max_output_chars=options.max_output_chars,
+    )
+  }
   for warning in doc.warnings {
     @stdio.stderr.text.write("markitdown: \{source}: \{warning}\n")
   }

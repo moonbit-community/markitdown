@@ -28,6 +28,7 @@ fn render_epub(book : Archive) -> Unit raise ConvertError {
     raise Invalid("missing EPUB manifest or spine")
   }
   let items : Map[String, (String, String)] = Map([])
+  let mut ncx = None
   let mut cover = None
   let mut cover_id = ""
   if opf.find("metadata") is Some(meta) {
@@ -61,6 +62,10 @@ fn render_epub(book : Archive) -> Unit raise ConvertError {
     let target = epub_path(path, href)
     let media = item.get_attr("media-type").unwrap_or("")
     items[id] = (target, media)
+    if media == "application/x-dtbncx+xml" &&
+      (ncx is None || spine.get_attr("toc") == Some(id)) {
+      ncx = Some(target)
+    }
     let properties = item.get_attr("properties").unwrap_or("")
     if properties.split(" ").any(p => p == "cover-image") || id == cover_id {
       cover = Some(target)
@@ -86,6 +91,8 @@ fn render_epub(book : Archive) -> Unit raise ConvertError {
       out.block(book.image(target, "Cover"))
     }
   }
+  let nav = out.metadata.get("navigation")
+  let mut has_contents = false
   let mut count = 0
   for itemref in spine.all("itemref") {
     let id = itemref.get_attr("idref").unwrap_or("")
@@ -99,13 +106,94 @@ fn render_epub(book : Archive) -> Unit raise ConvertError {
       continue
     }
     let start = out.length
-    book.html(name)
+    let text = book.html(name)
+    out.block(text)
     out.mark(start, name)
     if out.length > start {
       count += 1
+      if !has_contents && (nav is Some(_) || ncx is Some(_)) {
+        has_contents = Some(name) == nav ||
+          text
+          .split("\n")
+          .any(line => {
+            line.has_prefix("#") &&
+            line.trim_start(chars="# ").trim_end().to_lower()
+            is ("contents" | "table of contents" | "目录" | "目次")
+          })
+      }
     }
   }
   if count == 0 {
     raise Invalid("EPUB has no readable chapters")
+  }
+  if has_contents {
+    return
+  }
+  for candidate in [nav, ncx] {
+    guard candidate is Some(file) && book.index.contains(file) else { continue }
+    let xml = book.xml(file) catch {
+      Invalid(_) => {
+        out.warn("Unreadable EPUB navigation: " + file)
+        continue
+      }
+      e => raise e
+    }
+    let contents = xml
+      .all("nav")
+      .iter()
+      .find_first(el => {
+        attr(el, "epub:type").split(" ").any(t => t == "toc") ||
+        attr(el, "role") == "doc-toc"
+      })
+    let toc = match contents {
+      Some(nav) => child(nav, "ol")
+      None => xml.find("navMap")
+    }
+    if toc is Some(root) {
+      let start = out.length
+      epub_outline(out, root, 0)
+      out.mark(start, file)
+      if start != out.length {
+        break
+      }
+    }
+  }
+}
+
+///|
+/// EPUB 3 ordered lists and EPUB 2 NCX navPoints can describe nested
+/// sections absent from the spine text. Retain labels without creating
+/// links to archive paths that will not exist beside the Markdown.
+fn epub_outline(
+  out : Writer,
+  root : @xml.Element,
+  depth : Int32,
+) -> Unit raise ConvertError {
+  guard depth < 32 else { raise Limit("EPUB navigation depth") }
+  let mut started = false
+  for item in root.elements() {
+    guard item.local_name() is ("li" | "navPoint") &&
+      item
+      .elements()
+      .iter()
+      .find_first(e => e.local_name() is ("a" | "span" | "navLabel"))
+      is Some(label) else {
+      continue
+    }
+    let text = compact(label.text())
+    if text.is_empty() {
+      continue
+    }
+    if !started && depth == 0 {
+      out.block("## Contents")
+      out.append("\n")
+    }
+    started = true
+    out.append("\n" + "  ".repeat(depth) + "- " + text)
+    if item.local_name() == "navPoint" {
+      epub_outline(out, item, depth + 1)
+    } else if child(item, "ol") is Some(sub) {
+      epub_outline(out, sub, depth + 1)
+    }
   }
 }

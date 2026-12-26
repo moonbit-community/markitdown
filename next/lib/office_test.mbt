@@ -1,4 +1,33 @@
 ///|
+test "Word parts shared between sections are read once in their own scope" {
+  let doc = @lib.convert_bytes(
+    archive([
+      (
+        "word/document.xml",
+        (
+          #|<document xmlns:r="r"><body><p><t>Body</t></p><sectPr><headerReference r:id="h"/></sectPr><sectPr><headerReference r:id="h"/></sectPr></body></document>
+        ),
+      ),
+      (
+        "word/_rels/document.xml.rels", "<Relationships><Relationship Id='h' Type='header' Target='header.xml'/></Relationships>",
+      ),
+      (
+        "word/header.xml", "<hdr xmlns:r='r'><p><hyperlink r:id='link'><r><t>Handbook</t></r></hyperlink></p></hdr>",
+      ),
+      (
+        "word/_rels/header.xml.rels", "<Relationships><Relationship Id='link' Type='hyperlink' Target='https://example.org/manual' TargetMode='External'/></Relationships>",
+      ),
+      ("word/footer.xml", "<ftr><p><t>Orphan</t></p></ftr>"),
+    ]),
+  )
+  inspect(
+    doc.content,
+    content="Body\n\n## Headers\n\n[Handbook](https://example.org/manual)",
+  )
+  assert_eq(doc.spans[1].source, "word/header.xml")
+}
+
+///|
 test "Word source ranges include list items and notes use their own relationships" {
   let doc = @lib.convert_bytes(
     archive([

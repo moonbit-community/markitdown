@@ -1,4 +1,14 @@
 ///|
+test "unrecognized mail headers survive together with the message body" {
+  let doc = @lib.convert_bytes(
+    b"Broken header\n\nKeep this text",
+    name="raw.eml",
+  )
+  assert_true(doc.content.contains("Broken header\n\nKeep this text"))
+  assert_false(doc.warnings.is_empty())
+}
+
+///|
 test "MIME decoding, alternatives and forwarded messages with the same subject field" {
   let raw =
     #|Subject: =?UTF-8?Q?Monthly_=E2=9C=93?=

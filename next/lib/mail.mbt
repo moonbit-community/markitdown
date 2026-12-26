@@ -32,7 +32,7 @@ fn render_msg(out : Writer, data : Bytes) -> Unit raise ConvertError {
     "to": names.join(", "),
   })
   if env.html is Some(s) && !s.trim().is_empty() {
-    render_html(out, s, None)
+    out.block(html_markdown(out, s, None))
   } else {
     out.block(env.text.unwrap_or(env.rtf_text.unwrap_or("")))
   }
@@ -283,9 +283,9 @@ fn render_eml(
 ) -> Unit raise ConvertError {
   guard depth < 8 else { raise Limit("embedded messages") }
   let root = parse_part(data)
-  if root.fields.is_empty() && root.body.length() == data.length() {
-    out.warn("Message has no headers")
-    out.block(normalized_lines(decode(data, None)))
+  if root.fields.is_empty() {
+    out.warn("Message has no valid headers")
+    out.block(fence(normalized_lines(decode(data, None)), "eml"))
     return
   }
   let parts = []
@@ -333,17 +333,19 @@ fn render_eml(
         decode(part.decoded(), part.params.get("charset")),
       )
       if part.kind == "text/html" {
-        render_html(
-          out,
-          body,
-          Some((src, alt) => {
-            if src.strip_prefix("cid:") is Some(id) &&
-              embedded.get(id.to_owned()) is Some(image) {
-              referenced.insert(id.to_owned())
-              return out.image(image.decoded(), alt)
-            }
-            image_link(alt, src)
-          }),
+        out.block(
+          html_markdown(
+            out,
+            body,
+            Some((src, alt) => {
+              if src.strip_prefix("cid:") is Some(id) &&
+                embedded.get(id.to_owned()) is Some(image) {
+                referenced.insert(id.to_owned())
+                return out.image(image.decoded(), alt)
+              }
+              image_link(alt, src)
+            }),
+          ),
         )
       } else {
         out.block(body)

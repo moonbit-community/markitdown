@@ -263,7 +263,7 @@ fn notebook(out : Writer, doc : Json) -> Unit raise ConvertError {
           { "data": { "text/markdown": value, .. }, .. } =>
             out.block(notebook_text(value))
           { "data": { "text/html": value, .. }, .. } =>
-            render_html(out, notebook_text(value), None)
+            out.block(html_markdown(out, notebook_text(value), None))
           { "data": data, .. } =>
             if !(out.options.images is AltText) &&
               notebook_image(out, data, "Output") is Some(image) {

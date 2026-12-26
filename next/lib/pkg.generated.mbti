@@ -55,6 +55,7 @@ pub struct Document {
 }
 pub fn Document::chunks(Self, max_chars? : Int32) -> Array[Chunk] raise ConvertError
 pub async fn Document::with_ocr(Self, async (Int32) -> String, max_output_chars? : Int32) -> Self
+pub async fn Document::with_transcript(Self, async () -> String, max_output_chars? : Int32) -> Self
 
 pub(all) enum Images {
   AltText

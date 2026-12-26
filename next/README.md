@@ -30,7 +30,7 @@ for installed options and the JSON format list.
 | DOCX, PPTX, XLSX, XLS | Paragraphs, lists, tables, sheets, slide notes, comments, cached chart or formula values and embedded pictures where available |
 | ODT, ODS, ODP | Text, lists, worksheets, presentations and notes |
 | HTML, XML, RSS, Atom | Headings, lists, links, tables, feeds, record sets and preserved XML |
-| ZIP, EPUB | Nested entries in filename order and book chapters in spine order |
+| ZIP, EPUB | Nested entries in filename order, book navigation and chapters in spine order |
 | EML, Outlook MSG | Headers, message bodies, inline pictures, attachments and embedded messages |
 | CSV, TSV, JSON, JSONL, NDJSON, YAML, TOML | Tables, structured sections and code blocks |
 | IPYNB | Markdown, fenced source, cell outputs and image attachments |
@@ -62,7 +62,7 @@ markitdown batch --assets ./incoming ./converted
   `report.pdf.md`. A JSON manifest records successes and errors. A failed file
   produces a nonzero batch exit status without losing other results.
 
-## Optional OCR
+## Optional local recognition
 
 Install [Tesseract](https://tesseract-ocr.github.io/) and its language data.
 For PDF pages also install `pdftoppm` from [Poppler](https://poppler.freedesktop.org/).
@@ -73,12 +73,23 @@ a local PDF that lack text. It keeps the original text on other pages.
 markitdown --ocr --ocr-language eng+chi_sim scan.pdf -o scan.md
 ```
 
+For speech in local WAV, MP3 and M4A files, install [FFmpeg](https://ffmpeg.org/)
+and [whisper-cli](https://github.com/ggml-org/whisper.cpp), and supply a
+[local model file](https://github.com/ggml-org/whisper.cpp/tree/master/models).
+Transcription is opt-in. The CLI pipes decoded audio to the recognizer and
+removes its temporary text file after reading it. Accuracy depends on the
+recording, model and language.
+
+```sh
+markitdown --transcribe /path/to/ggml-base.bin talk.m4a -o talk.md
+```
+
 XLSX and ODS use inline HTML for merged cells when feasible. Sheets with links
 or excessive spans fall back to Markdown tables. Hidden sheets and slides are
 skipped. Rows and columns hidden inside a visible Excel sheet can still appear.
 Reading order in complex layouts and mathematical notation is approximate.
 This library does not evaluate macros or formulas, unlock
-encrypted files, generate image descriptions or transcribe audio.
+encrypted files or generate image descriptions.
 
 ## MoonBit library
 
@@ -113,7 +124,7 @@ The library never writes output files. For external assets set
 `images: External("images")` in `Options` and write `doc.assets` yourself.
 Local image reads additionally require `read_local_images=true` on
 `convert_file`. Applications can plug their own page recognizer into
-`doc.with_ocr`.
+`doc.with_ocr` or pass their own speech recognizer to `doc.with_transcript`.
 
 The defaults allow 128 MiB of input, 512 MiB of expanded data and
 96 Mi UTF-16 units of Markdown. Readers are buffered within the input limit.
