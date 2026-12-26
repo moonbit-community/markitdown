@@ -60,15 +60,18 @@ fn math_tex(el : @xml.Element, depth : Int32) -> String raise ConvertError {
       None => ""
     }
   }
-  fn prop(name : String, fallback : String) -> String {
-    if child(el, tag + "Pr") is Some(props) &&
-      child(props, name) is Some(p) &&
-      p.get_attr(if p.prefix() == "" { "val" } else { p.prefix() + ":val" })
-      is Some(value) &&
-      !value.char_length_ge(2) {
-      return value
+  fn prop(name : String) -> String? {
+    if child(el, tag + "Pr") is Some(props) && child(props, name) is Some(p) {
+      let prefix = p.prefix()
+      return p.get_attr(if prefix == "" { "val" } else { prefix + ":val" })
     }
-    fallback
+    None
+  }
+  fn symbol(name : String, fallback : String) -> String {
+    match prop(name) {
+      Some(value) if !value.char_length_ge(2) => value
+      _ => fallback
+    }
   }
   fn group(name : String, prefix : String) -> String raise ConvertError {
     let body = arg(name)
@@ -86,7 +89,14 @@ fn math_tex(el : @xml.Element, depth : Int32) -> String raise ConvertError {
     .join(sep)
   }
   match tag {
-    "f" => "\\frac{" + arg("num") + "}{" + arg("den") + "}"
+    "f" => {
+      let fraction = if prop("type") == Some("noBar") {
+        "\\genfrac{}{}{0pt}{}"
+      } else {
+        "\\frac"
+      }
+      fraction + "{" + arg("num") + "}{" + arg("den") + "}"
+    }
     "rad" => {
       let deg = arg("deg")
       let index = if deg == "" { "" } else { "[" + deg + "]" }
@@ -98,7 +108,7 @@ fn math_tex(el : @xml.Element, depth : Int32) -> String raise ConvertError {
     "limUpp" => arg("e") + group("lim", "^")
     "d" => {
       fn delimiter(name : String, fallback : String) -> String {
-        match prop(name, fallback) {
+        match symbol(name, fallback) {
           "" => "."
           "⟨" => "\\langle "
           "⟩" => "\\rangle "
@@ -107,12 +117,12 @@ fn math_tex(el : @xml.Element, depth : Int32) -> String raise ConvertError {
       }
       "\\left" +
       delimiter("begChr", "(") +
-      join_children("e", math_literal(prop("sepChr", "|"))) +
+      join_children("e", math_literal(symbol("sepChr", "|"))) +
       "\\right" +
       delimiter("endChr", ")")
     }
     "nary" => {
-      let op = match prop("chr", "∫") {
+      let op = match symbol("chr", "∫") {
         "∑" => "\\sum"
         "∏" => "\\prod"
         "∫" => "\\int"

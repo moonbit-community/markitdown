@@ -26,6 +26,17 @@ test "Word equations preserve nested structure and distinguish inline and displa
 }
 
 ///|
+test "a binomial coefficient is a stack without a division bar" {
+  let src =
+    #|<document xmlns:q="m"><body><p><q:oMath><q:d><q:e><q:f>
+    #|<q:fPr><q:type q:val="noBar"/></q:fPr>
+    #|<q:num><q:r><q:t>n</q:t></q:r></q:num><q:den><q:r><q:t>k</q:t></q:r></q:den>
+    #|</q:f></q:e></q:d></q:oMath></p></body></document>
+  let doc = @lib.convert_bytes(archive([("word/document.xml", src)]))
+  inspect(doc.content, content="$\\left(\\genfrac{}{}{0pt}{}{n}{k}\\right)$")
+}
+
+///|
 test "PowerPoint math uses the equation in the drawing, once" {
   let src =
     #|<sld xmlns:a14="a14" xmlns:m="m"><spTree><sp><txBody><p>
