@@ -1,0 +1,81 @@
+name: External validation
+run-name: External ${{ inputs.suite }} on ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Validation suite
+        type: choice
+        required: true
+        default: smoke
+        options: [smoke, quality, benchmark, compare, stress, all]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SUITE: ${{ inputs.suite }}
+      MOONBIT_INSTALL_VERSION: "1.0.0-rc3+59b6157b9"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_INSTALL_VERSION"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install the CLI from the selected revision
+        run: |
+          moon update
+          moon install ./ --bin "$RUNNER_TEMP/bin"
+      - name: Check out the corpus and runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ZSeanYves/markitdown-quality-lab
+          ref: 8400acf64ddd5037ba1290fb58e2559226950a24
+          path: markitdown-quality-lab
+          persist-credentials: false
+      - name: Record revisions and toolchain
+        working-directory: markitdown-quality-lab
+        run: |
+          mkdir -p reports
+          {
+            echo "markitdown $GITHUB_SHA"
+            echo "lab $(git rev-parse HEAD)"
+            "$RUNNER_TEMP/bin/markitdown" --version
+            moon version --all
+            uname -sm
+          } > reports/environment.txt
+      - name: Install English OCR and PDF rendering
+        if: inputs.suite == 'quality' || inputs.suite == 'all'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng poppler-utils
+      - name: Install the Microsoft CLI in isolation
+        if: inputs.suite == 'compare' || inputs.suite == 'all'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/reference"
+          "$RUNNER_TEMP/reference/bin/pip" install -q 'markitdown[docx,xlsx,pptx,pdf,xls,outlook]==0.1.10'
+          "$RUNNER_TEMP/reference/bin/pip" freeze > markitdown-quality-lab/reports/reference.txt
+          echo "REFERENCE=$RUNNER_TEMP/reference/bin/markitdown" >> "$GITHUB_ENV"
+      - name: Validate the installed CLI
+        working-directory: markitdown-quality-lab
+        run: |
+          moon fmt --check run.mbtx
+          moon check --target native --warn-list +73 --deny-warn run.mbtx
+          moon run --target native --release run.mbtx -- "$SUITE" "$RUNNER_TEMP/bin/markitdown" ${REFERENCE:+"$REFERENCE"} | tee reports/summary.txt
+      - name: Keep the results even when a case fails
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: external-${{ inputs.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: markitdown-quality-lab/reports/
+          retention-days: 14

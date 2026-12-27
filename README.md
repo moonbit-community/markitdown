@@ -163,9 +163,30 @@ moon install ./ --bin _build/bin
 moon run --target native tools/acceptance.mbtx -- _build/bin/markitdown samples
 ```
 
-The external quality corpus is optional. The checked-in test fixtures and
-showcase documents have their own
+Pushes and pull requests use the checked-in fixtures and showcase documents.
+See their
 [provenance and licenses](https://github.com/moonbit-community/markitdown/blob/main/samples/README.md).
+
+For additional checks, open [External validation](https://github.com/moonbit-community/markitdown/actions/workflows/external.yml)
+and select **Run workflow**. Only this manual workflow fetches the pinned
+[quality lab](https://github.com/ZSeanYves/markitdown-quality-lab), which
+maintains the fixtures, their licenses and the MoonBit test runner.
+
+| Suite | What it runs |
+| --- | --- |
+| `smoke` | A sample covering every supported format |
+| `quality` | Full content checks, source spans, chunks, asset exports and local OCR |
+| `benchmark` | End-to-end timings of the installed CLI with repeatability checks |
+| `compare` | Content and timing checks on shared inputs with Microsoft MarkItDown |
+| `stress` | Large files and deep nesting with elapsed time and peak memory |
+| `all` | All of the above, reusing shared measurements |
+
+Download the run artifact for the per-file TSV and toolchain versions.
+Durations include process startup and output collection. Compare runs on
+similar machines. Only `compare` and `all` install the Python reference CLI.
+
+## Dependencies and license
+
 The implementation uses [MoonBit core](https://github.com/moonbitlang/core)
 for archive access, I/O and CLI parsing. [mbchardet](https://github.com/Fyx-9998/mbchardet)
 handles encoding detection and legacy text. [pdflite](https://github.com/moonbitlang/pdflite)
