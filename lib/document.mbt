@@ -167,12 +167,76 @@ fn Writer::block(self : Writer, s : StringView) -> Unit raise ConvertError {
 }
 
 ///|
+/// Give unstructured output stable line references. A CSV record occupies
+/// one rendered row, with an extra separator after its first record. Bound
+/// span count by grouping short lines instead of allocating per cell or line.
+fn output_spans(content : String, format : String) -> Array[Span] {
+  let spans = []
+  let delimiter = format is ("csv" | "tsv")
+  let table = format is ("json" | "jsonl") &&
+    content.has_prefix("| ") &&
+    !content.contains("\n\n")
+  let skip = if delimiter { 1 } else if table { 2 } else { 0 }
+  let unit = if delimiter {
+    "records"
+  } else if table {
+    "table rows"
+  } else {
+    "Markdown lines"
+  }
+  let mut section = ""
+  let mut start = 0
+  let mut first = 1
+  let mut line = 0
+  let mut end = 0
+  fn flush() {
+    let last = line - skip
+    spans.push({
+      start,
+      end,
+      source: "\{format}\{section} \{unit} \{first}-\{last}",
+    })
+    start = end
+    first = last + 1
+  }
+  for part in content.split("\n") {
+    if skip == 0 &&
+      part.has_prefix("#") &&
+      part.length() <= 100 &&
+      part.split_once(" ") is Some((marks, title)) &&
+      marks.length() <= 6 &&
+      marks.trim(chars="#").is_empty() &&
+      !title.is_empty() {
+      if end - start >= 256 {
+        flush()
+      }
+      // Keep short adjacent sections together without assigning one
+      // section's title to another section's text.
+      section = if start == end { " [" + title.to_owned() + "]" } else { "" }
+    }
+    line += 1
+    end = (end + part.length() + 1).min(content.length())
+    if end > start &&
+      (end == content.length() || end - start >= 1024) &&
+      line > skip {
+      flush()
+    }
+  }
+  spans
+}
+
+///|
 fn Writer::finish(self : Writer, format : String) -> Document {
+  let content = self.buf.to_string()
   {
     format,
-    content: self.buf.to_string(),
+    content,
     metadata: self.metadata,
-    spans: self.spans,
+    spans: if self.spans.is_empty() {
+      output_spans(content, format)
+    } else {
+      self.spans
+    },
     assets: self.assets,
     warnings: self.warnings,
   }

@@ -6,6 +6,7 @@ priv struct Glyph {
   end : Double
   em : Double
   text : String
+  bold : Bool
 }
 
 ///|
@@ -15,6 +16,8 @@ priv struct PageText {
   pictures : Array[PdfPicture]?
   mut budget : Int32
   mut unmapped : Bool
+  mut image_area : Double
+  rules : Array[PdfRule]
 }
 
 ///|
@@ -28,8 +31,79 @@ priv enum FontFallback {
 
 ///|
 priv struct PdfFontCache {
+  bold : Bool
   fallback : FontFallback
   characters : Map[Int32, String]
+}
+
+///|
+/// Some subset fonts have an empty ToUnicode CMap and arbitrary single-byte
+/// codes. Resolve their PostScript names through the embedded TrueType cmap.
+fn embedded_names(
+  doc : @pdf.PdfDocument,
+  font : @pdf.PdfFont,
+) -> Map[Int32, String] {
+  let names = Map([])
+  guard font
+    is PdfFontSimple(
+      {
+        fontdescriptor: Some(
+          { fontfile: Some(PdfFontFile2(id)), tounicode, .. },
+        ),
+        ..
+      },
+    ) &&
+    (tounicode is None || tounicode is Some([])) else {
+    return names
+  }
+  let data = doc.pdf_decode_stream(doc.lookup_object_or_null(id)).stream_bytes() catch {
+      _ => return names
+    }
+  guard @pdf.pdf_truetype_table(data, "post") is Some(table) &&
+    table.offset >= 0 &&
+    table.length >= 34 &&
+    table.length <= data.length() - table.offset else {
+    return names
+  }
+  let post = data[table.offset:table.offset + table.length]
+  guard post[:4] == b"\x00\x02\x00\x00" else { return names }
+  fn word(i : Int32) -> Int32 {
+    post[i].to_int() * 256 + post[i + 1].to_int()
+  }
+  let count = word(32)
+  let mut offset = 34 + count * 2
+  let custom = []
+  while offset < post.length() && custom.length() < count {
+    let end = offset + 1 + post[offset].to_int()
+    if end > post.length() {
+      break
+    }
+    let name = @utf8.decode_lossy(post[offset + 1:end])
+      .split(".")
+      .next()
+      .unwrap()
+      .to_owned()
+    let value = match name {
+      "leftarrow" => Some(0x2190)
+      "uparrow" => Some(0x2191)
+      "rightarrow" => Some(0x2192)
+      "downarrow" => Some(0x2193)
+      _ => @glyphdata.pdf_text_codepoint_of_agl_base_glyphname("/" + name)
+    }
+    custom.push(value)
+    offset = end
+  }
+  if !custom.is_empty() {
+    for entry in @pdf.pdf_truetype_cmap_glyphs(data) {
+      if entry.codepoint <= 255 &&
+        entry.glyph_index > 0 &&
+        entry.glyph_index < count &&
+        custom.get(word(34 + entry.glyph_index * 2) - 258) is Some(Some(c)) {
+        names[entry.codepoint] = c.unsafe_to_char().to_string()
+      }
+    }
+  }
+  names
 }
 
 ///|
@@ -269,13 +343,65 @@ fn PageText::collect(
   depth : Int32,
 ) -> Unit raise @pdfcore.PdfError {
   self.budget -= ops.length()
-  guard depth <= 12 && self.budget >= 0 else {
+  guard depth <= 32 && self.budget >= 0 else {
     raise SoftError("PDF page complexity")
   }
   let mut state = initial
   let cache : Map[String, PdfFontCache] = Map([])
+  let mut path_start = self.rules.length()
+  let mut px = 0.0
+  let mut py = 0.0
+  let mut marked_depth = 0
+  let mut actual_depth = 0
+  let mut actual = ""
   for op in ops {
     match op {
+      Op_m(x, y) => {
+        px = x
+        py = y
+      }
+      Op_l(x, y) => {
+        self.rule(state.ctm, px, py, x, y)
+        px = x
+        py = y
+      }
+      Op_re(x, y, w, h) => self.rule(state.ctm, x, y, x + w, y + h)
+      Op_n =>
+        while self.rules.length() > path_start {
+          ignore(self.rules.pop())
+        }
+      Op_S
+      | Op_s
+      | Op_f
+      | Op_F
+      | Op_fstar
+      | Op_B
+      | Op_Bstar
+      | Op_b
+      | Op_bstar => path_start = self.rules.length()
+      Op_BMC(_) => marked_depth += 1
+      Op_BDC(_, properties) => {
+        marked_depth += 1
+        let dict = match properties {
+          PdfNameObject(name) =>
+            doc
+            .lookup_direct(name, pdf_field(doc, resources, b"/Properties"))
+            .unwrap_or(PdfNull)
+          _ => properties
+        }
+        if actual_depth == 0 &&
+          pdf_field(doc, dict, b"/ActualText") is PdfString(bytes) {
+          actual_depth = marked_depth
+          // An object placeholder can sit beside the actual page number.
+          actual = pdf_string(bytes).replace_all(old="\ufffc", new="")
+        }
+      }
+      Op_EMC => {
+        if actual_depth == marked_depth {
+          actual_depth = 0
+        }
+        marked_depth = (marked_depth - 1).max(0)
+      }
       Op_q | Op_Q | Op_cm(_) =>
         state = state.content_apply_graphics_state_op(op)
       Op_Tf(name, size) =>
@@ -301,14 +427,23 @@ fn PageText::collect(
             text_state: { ..form.text_state, font_cache: [], },
           }
           self.collect(doc, nested, scope, inner, depth + 1)
-        } else if self.pictures is Some(pictures) &&
-          doc.lookup_direct(name, pdf_field(doc, resources, b"/XObject"))
+          path_start = self.rules.length()
+        } else if doc.lookup_direct(
+            name,
+            pdf_field(doc, resources, b"/XObject"),
+          )
           is Some(image) &&
           pdf_field(doc, image, b"/Subtype") is PdfNameObject(kind) &&
           kind.view() == b"/Image" {
-          pictures.push({ resources, image, })
+          let m = state.ctm
+          self.image_area += (m.a * m.d - m.b * m.c).abs()
+          if self.pictures is Some(pictures) {
+            pictures.push({ resources, image, })
+          }
         }
-      Op_InlineImage(dict, params, data) =>
+      Op_InlineImage(dict, params, data) => {
+        let m = state.ctm
+        self.image_area += (m.a * m.d - m.b * m.c).abs()
         if self.pictures is Some(pictures) {
           let dict = match params {
             Some(p) =>
@@ -327,6 +462,7 @@ fn PageText::collect(
             image: @pdfsyntax.pdf_stream(dict, StreamGot(data)),
           })
         }
+      }
       Op_Tj(_) | Op_TJ(_) | Op_quote(_) | Op_double_quote(_, _, _) => {
         let ts = state.text_state
         let font = ts.current_font
@@ -335,8 +471,14 @@ fn PageText::collect(
         self.budget -= placed.glyphs.length()
         guard self.budget >= 0 else { raise SoftError("PDF page complexity") }
         let decoder = cache.get_or_init(ts.font, () => {
-          fallback: font_fallback(font),
-          characters: Map([]),
+          let name = font.debug_name().to_lower()
+          {
+            fallback: font_fallback(font),
+            characters: embedded_names(doc, font),
+            bold: name.contains("bold") ||
+            name.contains("black") ||
+            name.contains("demi"),
+          }
         })
         let mut index = 0
         let mut origin = None
@@ -344,6 +486,15 @@ fn PageText::collect(
           let glyph = placed.glyphs[index]
           let (text, advance, next) = decoder.read(state, placed.glyphs, index)
           index = next
+          // A marked sequence has one replacement, even across several Tj
+          // operations. Still advance the text matrix for every physical glyph.
+          let text = if actual_depth > 0 {
+            let replacement = actual
+            actual = ""
+            replacement
+          } else {
+            text
+          }
           if text is ("\uffff" | "\ufffe" | "\ufffd") {
             self.unmapped = true
             continue
@@ -362,7 +513,15 @@ fn PageText::collect(
             // depends on whether the font supplied vertical metrics.
             let x = if glyph.advance_y > 0.0 { m.f } else { -m.f }
             let end = x + (m.d * glyph.advance_y).abs()
-            self.rotated.push({ origin: x, x, y: m.e, end, em, text, })
+            self.rotated.push({
+              origin: x,
+              x,
+              y: m.e,
+              end,
+              em,
+              text,
+              bold: decoder.bold,
+            })
             continue
           }
           let vertical = m.b.abs() > m.a.abs()
@@ -375,7 +534,15 @@ fn PageText::collect(
           if origin is None {
             origin = Some(x)
           }
-          target.push({ origin: origin.unwrap(), x, y, end, em, text, })
+          target.push({
+            origin: origin.unwrap(),
+            x,
+            y,
+            end,
+            em,
+            text,
+            bold: decoder.bold,
+          })
         }
         state = { ..state, text_state: placed.text_state, }
       }
@@ -402,12 +569,15 @@ fn PageText::collect(
 
 ///|
 priv struct PdfLine {
+  ruled_table : Bool
   x : Double
   y : Double
   em : Double
   margin : Bool
   cells : Array[String]
   columns : Array[Double]
+  ends : Array[Double]
+  bold : Bool
 }
 
 ///|
@@ -450,6 +620,96 @@ fn cjk_unit(unit : UInt16) -> Bool {
 }
 
 ///|
+/// A recurring start near the center with paragraph-length lines on
+/// both sides suggests a gutter. Keep full-width headings and captions
+/// in place, draining each column before crossing a spanning line.
+fn reading_order(
+  lines : Array[PdfLine],
+  left : Double,
+  right : Double,
+) -> Array[PdfLine] {
+  let width = right - left
+  let starts : Map[Int32, Int32] = Map([])
+  let mut best = 0
+  for line in lines {
+    if line.ruled_table {
+      continue
+    }
+    for j, x in line.columns {
+      if line.cells[j].length() >= 22 &&
+        x > left + width * 0.42 &&
+        x < left + width * 0.64 {
+        let key = x.round().to_int()
+        let n = starts.get(key).unwrap_or(0) + 1
+        starts[key] = n
+        if n > starts.get(best).unwrap_or(0) || best == 0 {
+          best = key
+        }
+      }
+    }
+  }
+  guard starts.get(best).unwrap_or(0) >= 5 else { return lines }
+  let cut = best.to_double()
+  let mut paragraphs = 0
+  let mut across = 0
+  for line in lines {
+    for j, x in line.columns {
+      if x < cut - line.em && line.cells[j].length() >= 22 {
+        if line.ends[j] > cut + line.em {
+          across += 1
+        } else if line.ends[j] > cut - width * 0.18 {
+          paragraphs += 1
+        }
+      }
+    }
+  }
+  guard paragraphs >= 5 && across <= paragraphs else { return lines }
+  let result = []
+  let second = []
+  fn flush() {
+    result.append(second)
+    second.clear()
+  }
+  for line in lines {
+    let mut split = 0
+    while split < line.columns.length() &&
+          line.columns[split] < cut - line.em * 0.55 {
+      split += 1
+    }
+    if (split > 0 && line.ends[split - 1] > cut + line.em * 0.3) ||
+      (
+        line.margin &&
+        split > 0 &&
+        split < line.cells.length() &&
+        line.cells.any(s => s.all(c => c.is_ascii_digit()))
+      ) {
+      flush()
+      result.push(line)
+    } else if split == 0 {
+      second.push(line)
+    } else if split == line.columns.length() {
+      result.push(line)
+    } else {
+      result.push({
+        ..line,
+        cells: line.cells[:split].to_owned(),
+        columns: line.columns[:split].to_owned(),
+        ends: line.ends[:split].to_owned(),
+      })
+      second.push({
+        ..line,
+        x: line.columns[split],
+        cells: line.cells[split:].to_owned(),
+        columns: line.columns[split:].to_owned(),
+        ends: line.ends[split:].to_owned(),
+      })
+    }
+  }
+  flush()
+  result
+}
+
+///|
 fn arrange_lines(
   glyphs : Array[Glyph],
   low : Double,
@@ -476,6 +736,8 @@ fn arrange_lines(
       }
     })
     let columns = []
+    let ends = []
+    let mut bold = 0
     let cells = []
     let buf = StringBuilder()
     let mut prev : Glyph? = None
@@ -493,7 +755,8 @@ fn arrange_lines(
           (g.y - p.y).abs() < g.em * 0.05 {
           continue
         }
-        if gap > 1.3 * g.em || (g.x < p.x && g.origin - p.origin > g.em) {
+        if gap > 0.84 * g.em || (g.x < p.x && g.origin - p.origin > g.em) {
+          ends.push(p.end)
           cells.push(pdf_cell(buf.to_string()))
           buf.reset()
           columns.push(g.x)
@@ -509,6 +772,9 @@ fn arrange_lines(
       } else {
         columns.push(g.x)
       }
+      if g.bold {
+        bold += 1
+      }
       buf.write_string(g.text)
       prev = Some(g)
       em = em.max(g.em)
@@ -518,7 +784,18 @@ fn arrange_lines(
       cells.push(pdf_cell(buf.to_string()))
       let edge = (high - low) * 0.085
       let margin = top.y.abs() < low + edge || top.y.abs() > high - edge
-      lines.push({ x: columns[0], y: top.y, em, cells, columns, margin, })
+      ends.push(prev.unwrap().end)
+      lines.push({
+        ruled_table: false,
+        x: columns[0],
+        y: top.y,
+        em,
+        cells,
+        columns,
+        margin,
+        ends,
+        bold: bold * 2 >= row.length(),
+      })
     }
   }
   lines

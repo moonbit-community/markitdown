@@ -124,3 +124,38 @@ test "table spans keep subsequent columns aligned" {
     ),
   )
 }
+
+///|
+test "ignore simple hidden classes, keep conditional content" {
+  let input =
+    #|<style>.quiet, .aside { display: none !important } @media print { .interactive {display:none} }</style>
+    #|<p class="a quiet">private</p><p class="aside">more</p><p class="interactive">visible</p>
+  inspect(@lib.convert_text(input, name="page.html").content, content="visible")
+}
+
+///|
+test "simple visibility rules honor importance and source order per property" {
+  let input =
+    #|<style>.off,.reset {display:none} .on, .reset {display:block}
+    #|.force {visibility:hidden !important} .force {visibility:visible}</style>
+    #|<p class="off" style="display:block">Inline</p>
+    #|<p class="on off">Classes</p><p class="reset">Reset</p>
+    #|<p class="force on" style="visibility:visible">hidden</p>
+    #|<p class="off" style="visibility:visible">hidden</p>
+    #|<p class="force" style="visibility:visible!important">Override</p>
+    #|<p style="display:none;display:block">Last</p>
+  inspect(
+    @lib.convert_text(input, name="page.html").content,
+    content="Inline\n\nClasses\n\nReset\n\nOverride\n\nLast",
+  )
+}
+
+///|
+test "multi-level headers retain the group of each column" {
+  let input =
+    #|<table><tr><th rowspan="2">Site</th><th colspan="2">Speed</th></tr>
+    #|<tr><th>AM</th><th>PM</th></tr><tr><td>Bay</td><td>4</td><td>9</td></tr></table>
+  let doc = @lib.convert_text(input, name="page.html")
+  assert_true(doc.content.contains("| Site | Speed / AM | Speed / PM |"))
+  assert_true(doc.content.contains("| Bay | 4 | 9 |"))
+}

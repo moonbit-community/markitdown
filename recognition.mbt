@@ -43,18 +43,41 @@ async fn recognize(
   language : String,
   options : @lib.Options,
 ) -> @lib.Document {
+  let sparse_pages = Set::from_iter(
+    doc.metadata
+    .get("sparse_text_pages")
+    .unwrap_or("")
+    .split(",")
+    .map(s => s.to_owned()),
+  )
   doc.with_ocr(
     page => {
       guard source != "-" && !is_url(source) && @fs.kind(source) is Regular else {
         raise CliError("--ocr requires a local file")
       }
-      let tesseract = @process.Cmd("tesseract", [
-        "stdin", "stdout", "-l", language,
-      ])
+      let n = page.to_string()
+      let sparse = sparse_pages.contains(n)
+      let args = ["stdin", "stdout", "-l", language]
+      // Sauvola's local thresholds retain light type on colored backgrounds.
+      if sparse {
+        args.append(["-c", "thresholding_method=2"])
+      }
+      let tesseract = @process.Cmd("tesseract", args)
       let cmd = if doc.format == "pdf" {
-        let n = page.to_string()
         @process.Cmd("pdftoppm", [
-          "-f", n, "-l", n, "-scale-to", "2400", "-singlefile", "-png", "-",
+          "-f",
+          n,
+          "-l",
+          n,
+          "-scale-to",
+          if sparse {
+            "3600"
+          } else {
+            "2400"
+          },
+          "-singlefile",
+          "-png",
+          "-",
         ]).pipe(tesseract)
       } else {
         tesseract

@@ -251,8 +251,12 @@ async fn run_cli(argv : ArrayView[String]) -> Int32 {
   let target = option(m, "output").unwrap_or(
     option(m, "destination").unwrap_or("-"),
   )
-  ignore(convert_one(config, source, target, option(m, "provenance-out")))
-  0
+  let result = convert_one(config, source, target, option(m, "provenance-out"))
+  if result.status == "partial" {
+    1
+  } else {
+    0
+  }
 }
 
 ///|

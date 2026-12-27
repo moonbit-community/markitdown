@@ -108,7 +108,7 @@ test "vertical Japanese columns read top down and right to left without ToUnicod
 async test "a page with only annotations retains forms, links and outlines after OCR" {
   let data = pdf([
     b"<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>", b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
-    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> /Annots [4 0 R 7 0 R 8 0 R 9 0 R 10 0 R 11 0 R 12 0 R 13 0 R] >>",
+    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> /Annots [4 0 R 7 0 R 8 0 R 9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 11 0 R] >>",
     b"<< /Subtype /Text /T (A) /Contents (Visible) >>", b"<< /Type /Outlines /Count 1 /First 6 0 R /Last 6 0 R >>",
     b"<< /Title (Chapter) /Parent 5 0 R /Dest [3 0 R /Fit] >>", b"<< /Subtype /Widget /FT /Tx /T (Company) /V (Acme) >>",
     b"<< /Subtype /Widget /FT /Tx /Ff 8192 /T (Password) /V (private) >>", b"<< /Subtype /Text /F 2 /Contents (Invisible) >>",
@@ -122,7 +122,7 @@ async test "a page with only annotations retains forms, links and outlines after
   assert_true(result.content.contains("A — Visible"))
   assert_true(result.content.contains("Company — Acme"))
   assert_true(result.content.contains("https://example.org"))
-  assert_true(result.content.contains("Link (page 1): page 1"))
+  assert_eq(result.content.split("Link (page 1): page 1").count(), 2)
   assert_true(result.content.contains("Approve — checked"))
   assert_true(result.content.contains("Print"))
   assert_false(result.content.contains("private"))
@@ -154,4 +154,101 @@ test "PDF keeps repeated image placements, stores one PNG and ignores unused res
   assert_true(png.has_prefix(b"\x89PNG\r\n\x1a\n"))
   // One white CCITT run of eight pixels. No PNG filter, white is 1.
   assert_eq(@zlib.decompress(png[41:png.length() - 16]), b"\x00\xff")
+}
+
+///|
+fn text_page(operators : String) -> Bytes {
+  let ops = @utf8.encode(operators + "\n")
+  pdf([
+    b"<< /Type /Catalog /Pages 2 0 R >>",
+    b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F 4 0 R >> /XObject << /Pic 6 0 R >> >> /Contents 5 0 R >>",
+    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    @utf8.encode("<< /Length \{ops.length()} >>\nstream\n") + ops + b"endstream",
+    b"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\nX\nendstream",
+  ])
+}
+
+///|
+test "ruled cells own wrapped lines, sparse values and replacement text" {
+  let doc = @lib.convert_bytes(
+    text_page(
+      (
+        #|10 60 m 10 160 l 130 60 m 130 160 l 260 60 m 260 160 l S
+        #|10 130 m 260 130 l 10 90 m 260 90 l S
+        #|BT /F 10 Tf
+        #|1 0 0 1 15 140 Tm (Place) Tj 1 0 0 1 140 140 Tm (Cost) Tj
+        #|1 0 0 1 15 115 Tm /Span << /ActualText <FEFF53174EAC> >> BDC (X) Tj (X) Tj EMC
+        #|1 0 0 1 15 100 Tm (Station) Tj 1 0 0 1 205 106 Tm (36) Tj
+        #|1 0 0 1 15 70 Tm (Park) Tj 1 0 0 1 350 75 Tm (Off-page) Tj ET
+      ),
+    ),
+  )
+  assert_true(doc.content.contains("| 北京 Station | 36 |"))
+  assert_true(doc.content.contains("| Park |  |"))
+  assert_false(doc.content.contains("Off-page"))
+}
+
+///|
+test "wrapped headings and two columns of prose have a sequential reading order" {
+  let ops = StringBuilder()
+  ops.write_string(
+    "BT /F 18 Tf 1 0 0 1 12 172 Tm (Field) Tj 1 0 0 1 12 151 Tm (Journal) Tj /F 9 Tf\n",
+  )
+  for i in 1..<=6 {
+    let y = 140 - i * 14
+    ops.write_string(
+      "1 0 0 1 12 \{y} Tm (Left column paragraph \{i}.) Tj 1 0 0 1 159 \{y} Tm (Right column paragraph \{i}.) Tj\n",
+    )
+  }
+  ops.write_string("ET")
+  let doc = @lib.convert_bytes(text_page(ops.to_string()))
+  assert_true(doc.content.has_prefix("# Field Journal"))
+  assert_true(
+    doc.content.find("Left column paragraph 6").unwrap() <
+    doc.content.find("Right column paragraph 1").unwrap(),
+  )
+  assert_false(doc.content.contains("| ---"))
+}
+
+///|
+async test "OCR supplements sparse illustrated pages but leaves ordinary short text alone" {
+  let text = "BT /F 10 Tf 30 100 Td (Short label) Tj ET"
+  let plain = @lib.convert_bytes(text_page(text))
+  let result = plain.with_ocr(_ => fail("unnecessary OCR"))
+  assert_eq(result.content, plain.content)
+  let page = @lib.convert_bytes(
+    text_page("q 280 0 0 185 0 0 cm /Pic Do Q\n" + text),
+  )
+  assert_eq(page.metadata["sparse_text_pages"], "1")
+  let result = page.with_ocr(_ => "Additional text recognized from the image")
+  assert_true(result.content.contains("Short label"))
+  assert_true(result.content.contains("recognized from the image"))
+  assert_eq(result.metadata["ocr_pages"], "1")
+  assert_false(result.metadata.contains("sparse_text_pages"))
+}
+
+///|
+test "ordinary numbered steps do not become section headings" {
+  let ops =
+    #|BT /F 10 Tf
+    #|1 0 0 1 12 170 Tm (Instructions for the next experiment:) Tj
+    #|1 0 0 1 12 130 Tm (1. Label the sample) Tj
+    #|1 0 0 1 12 114 Tm (2. Measure the sample) Tj ET
+  let doc = @lib.convert_bytes(text_page(ops))
+  assert_false(doc.content.contains("# 1. Label"))
+  assert_true(doc.content.contains("2. Measure"))
+}
+
+///|
+test "marked object placeholders do not break page-number filtering" {
+  let ops =
+    #|BT /F 10 Tf
+    #|1 0 0 1 20 190 Tm /Span << /ActualText <FEFFFFFC> >> BDC (x) Tj EMC (1/4) Tj
+    #|1 0 0 1 20 165 Tm /Span << /ActualText <FEFF7B2C4E007AE0002069828FF0> >> BDC (Title) Tj EMC
+    #|1 0 0 1 20 125 Tm /Span << /ActualText <FEFF6B6365873002> >> BDC (Body) Tj EMC ET
+  inspect(
+    @lib.convert_bytes(text_page(ops)).content,
+    content="## 第一章 概述\n\n正文。",
+  )
 }

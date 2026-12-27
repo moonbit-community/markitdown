@@ -3,7 +3,9 @@ priv struct Word {
   part : Part
   styles : Map[String, String]
   numbering : Map[String, String]
-  ordered : Map[String, Bool]
+  starts : Map[String, Int32]
+  overrides : Map[String, Int32]
+  counters : Map[String, Array[Int32]]
   references : Map[String, Unit]
 }
 
@@ -53,7 +55,9 @@ fn render_docx(part : Part) -> Unit raise ConvertError {
     part,
     styles: Map([]),
     numbering: Map([]),
-    ordered: Map([]),
+    starts: Map([]),
+    overrides: Map([]),
+    counters: Map([]),
     references: Map([]),
   }
   if part.word_part("styles") is Some(styles) {
@@ -66,14 +70,27 @@ fn render_docx(part : Part) -> Unit raise ConvertError {
   }
   if part.word_part("numbering") is Some(numbers) {
     for num in numbers.all("num") {
-      doc.numbering[attr(num, "w:numId")] = word_value(num, "abstractNumId")
+      let id = attr(num, "w:numId")
+      doc.numbering[id] = word_value(num, "abstractNumId")
+      for level in num.all("lvlOverride") {
+        let key = id + "/" + attr(level, "w:ilvl")
+        let start = word_value(level, "startOverride")
+        doc.overrides[key] = attr_int(
+          Some(start),
+          attr_int(Some(word_value(level, "start")), 1),
+        )
+      }
     }
     for form in numbers.all("abstractNum") {
       let id = attr(form, "w:abstractNumId")
       for level in form.all("lvl") {
         let fmt = word_value(level, "numFmt")
-        doc.ordered[id + "/" + attr(level, "w:ilvl")] = !(fmt
-          is ("bullet" | "none" | ""))
+        if !(fmt is ("bullet" | "none" | "")) {
+          doc.starts[id + "/" + attr(level, "w:ilvl")] = attr_int(
+            Some(word_value(level, "start")),
+            1,
+          )
+        }
       }
     }
   }
@@ -106,15 +123,19 @@ fn render_docx(part : Part) -> Unit raise ConvertError {
         if key.has_prefix("comment-") {
           comments.push(definition)
         } else {
+          let start = part.book.out.length
           part.book.out.block(definition)
+          part.book.out.mark(start, key)
         }
       } else {
         part.book.out.warn("Missing note " + key)
       }
     }
     if !comments.is_empty() {
+      let start = part.book.out.length
       part.book.out.block("## Comments")
       part.book.out.block(comments.join("\n\n"))
+      part.book.out.mark(start, "comments")
     }
   }
 }
@@ -256,17 +277,40 @@ fn Word::blocks(
 }
 
 ///|
+fn Word::next_marker(
+  self : Word,
+  id : String,
+  level : Int32,
+  start : Int32?,
+) -> String {
+  let counts = self.counters.get_or_init(id, () => [])
+  // A new parent starts a new sequence at every deeper level.
+  while counts.length() > level + 1 {
+    ignore(counts.pop())
+  }
+  while counts.length() <= level {
+    counts.push(0)
+  }
+  guard start is Some(first) else { return "- " }
+  let n = first.to_int64() + counts[level].to_int64()
+  counts[level] += 1
+  "\{n}. "
+}
+
+///|
 fn Word::list_marker(self : Word, el : @xml.Element, style : String) -> String? {
   if el.find("numPr") is Some(num) && word_value(num, "numId") != "0" {
     let id = word_value(num, "numId")
     let indent = attr_int(Some(word_value(num, "ilvl")), 0).clamp(min=0, max=16)
     let abstract_id = self.numbering.get(id).unwrap_or(id)
-    let ordered = self.ordered.get("\{abstract_id}/\{indent}").unwrap_or(false)
-    Some("  ".repeat(indent) + (if ordered { "1. " } else { "- " }))
+    let start = self.starts
+      .get("\{abstract_id}/\{indent}")
+      .map(first => self.overrides.get("\{id}/\{indent}").unwrap_or(first))
+    Some("  ".repeat(indent) + self.next_marker(id, indent, start))
   } else if style.has_prefix("listbullet") {
     Some("- ")
   } else if style.has_prefix("listnumber") {
-    Some("1. ")
+    Some(self.next_marker(style, 0, Some(1)))
   } else {
     None
   }
@@ -280,16 +324,24 @@ fn word_flag(props : @xml.Element, tag : String) -> Bool {
 
 ///|
 /// Keep whitespace around a styled run outside its Markdown delimiter.
-fn emphasis(s : String, bold~ : Bool, italic~ : Bool, strike~ : Bool) -> String {
+fn emphasis(
+  s : String,
+  bold~ : Bool,
+  italic~ : Bool,
+  strike~ : Bool,
+  underline~ : Bool = false,
+) -> String {
   let marker = (if strike { "~~" } else { "" }) +
     (if bold { "**" } else { "" }) +
     (if italic { "*" } else { "" })
-  if marker == "" || s.trim().is_empty() {
+  if (marker == "" && !underline) || s.trim().is_empty() {
     return s
   }
   let leading = s.length() - s.trim_start().length()
   let end = s.trim_end().length()
-  "\{s[:leading]}\{marker}\{s[leading:end]}\{marker.rev()}\{s[end:]}"
+  let body = "\{marker}\{s[leading:end]}\{marker.rev()}"
+  let body = if underline { "<u>" + body + "</u>" } else { body }
+  "\{s[:leading]}\{body}\{s[end:]}"
 }
 
 ///|
@@ -320,6 +372,7 @@ fn Word::inline(
               bold=word_flag(p, "b"),
               italic=word_flag(p, "i"),
               strike=word_flag(p, "strike"),
+              underline=word_flag(p, "u") && word_value(p, "u") != "none",
             ),
           )
         } else {

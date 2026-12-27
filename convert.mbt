@@ -77,6 +77,15 @@ async fn read_document(
 }
 
 ///|
+fn status(doc : @lib.Document) -> String {
+  if doc.metadata.contains("incomplete_pages") {
+    "partial"
+  } else {
+    "ok"
+  }
+}
+
+///|
 fn metadata(doc : @lib.Document) -> Map[String, Json] {
   let assets : Array[Json] = doc.assets.map(a => {
     "name": a.name,
@@ -84,6 +93,7 @@ fn metadata(doc : @lib.Document) -> Map[String, Json] {
     "bytes": a.data.length(),
   })
   {
+    "status": Json(status(doc)),
     "format": Json(doc.format),
     "metadata": Json(doc.metadata),
     "warnings": Json(doc.warnings),
@@ -177,12 +187,21 @@ fn check_sidecar(output : String, path : String, assets~ : Bool) -> Unit raise {
 }
 
 ///|
+priv struct Conversion {
+  format : String
+  status : String
+  warnings : Array[String]
+  digest : String
+}
+
+///|
 async fn convert_one(
   config : Settings,
   source : String,
   target : String,
   provenance : String?,
-) -> String {
+  batch~ : Bool = false,
+) -> Conversion {
   let input = if source == "-" || is_url(source) {
     ""
   } else {
@@ -233,13 +252,18 @@ async fn convert_one(
       @utf8.encode(Json::object(metadata(doc)).stringify(indent=2) + "\n"),
     )
   }
+  let mut digest = ""
   if target == "-" {
     @stdio.stdout.text.write(text)
     if !text.is_empty() && !text.has_suffix("\n") {
       @stdio.stdout.text.write("\n")
     }
   } else {
-    save(target, @utf8.encode(text))
+    let bytes = @utf8.encode(text)
+    if batch {
+      digest = @hex.encode(@sha256.sum256(bytes))
+    }
+    save(target, bytes)
   }
-  doc.format
+  { format: doc.format, status: status(doc), warnings: doc.warnings, digest, }
 }

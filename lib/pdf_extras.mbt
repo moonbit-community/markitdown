@@ -243,10 +243,20 @@ fn PdfExtras::collect(
         let parsed = doc.read_destination(dest) catch { _ => DestNull }
         let target = match self.page(doc, parsed) {
           Some(n) => "page \{n}"
-          None => pdf_label(dest)
+          None => ""
         }
         let label = pdf_label(pdf_field(doc, obj, b"/Contents"))
-        pdf_note(kind, page, label, target)
+        if target.is_empty() && (label.is_empty() || text.contains(label)) {
+          continue
+        }
+        let note = pdf_note(kind, page, label, target)
+        if note is Some(line) {
+          if links.contains(line) {
+            continue
+          }
+          links.insert(line)
+        }
+        note
       }
       _ => {
         let contents = pdf_label(pdf_field(doc, obj, b"/Contents"))
