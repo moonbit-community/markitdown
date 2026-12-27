@@ -58,6 +58,8 @@ markitdown batch --assets ./incoming ./converted
   and source spans. `--provenance-out` writes just the supporting information.
   `--rag` returns chunks in reading order. Ranges are half-open UTF-16 offsets
   into the Markdown string. Concatenating chunk text restores that string.
+  Labels identify pages, sheets and other document parts where available.
+  Fallback labels reference rendered Markdown lines or CSV/TSV records.
 - Common Word and PowerPoint equations become inline or display math.
   Fractions, roots, scripts and matrices retain their structure. Complex
   layout, accents and font styling may be simplified. Spreadsheet formulas
@@ -72,15 +74,23 @@ markitdown batch --assets ./incoming ./converted
   directly. Links in documents never trigger network requests.
 - Batch conversion uses separate input and output directories, skips hidden
   files and symbolic links, and preserves subdirectories. `report.pdf` becomes
-  `report.pdf.md`. A JSON manifest records successes and errors. A failed file
-  produces a nonzero batch exit status without losing other results.
+  `report.pdf.md`. The manifest records per-file status, warnings and output
+  digests. On failure an unchanged prior result matching the last manifest
+  moves to a recoverable `.stale` file. Files without a matching digest stay
+  in place. Consume `ok` entries in the current manifest.
+- PDF page parsing errors mark the result `partial` and expose
+  `metadata.incomplete_pages`. A partial or failed conversion exits with
+  code 1, including in batch mode. Resource limits stop the conversion.
+  Check warnings separately for uncertain text coverage or missing glyphs.
 
 ## Optional local recognition
 
 Install [Tesseract](https://tesseract-ocr.github.io/) and its language data.
 For PDF pages also install `pdftoppm` from [Poppler](https://poppler.freedesktop.org/).
 Only `--ocr` uses these programs. OCR processes a local image or the pages of
-a local PDF that lack text. It keeps the original text on other pages.
+a local PDF that lack text. Pages with little text and substantial graphics
+also get an OCR pass. Existing text is retained. Tesseract 5 supports adaptive
+thresholding for these pages.
 
 ```sh
 markitdown --ocr --ocr-language eng+chi_sim scan.pdf -o scan.md
@@ -176,12 +186,13 @@ maintains the fixtures, their licenses and the MoonBit test runner.
 | --- | --- |
 | `smoke` | A sample covering every supported format |
 | `quality` | Full content checks, source spans, chunks, asset exports and local OCR |
+| `pdf` | Default CLI on 200 [OpenDataLoader Bench](https://github.com/opendataloader-project/opendataloader-bench) PDFs, scored by the upstream evaluator in an isolated Python environment |
 | `benchmark` | End-to-end timings of the installed CLI with repeatability checks |
 | `compare` | Content and timing checks on shared inputs with Microsoft MarkItDown |
 | `stress` | Large files and deep nesting with elapsed time and peak memory |
 | `all` | All of the above, reusing shared measurements |
 
-Download the run artifact for the per-file TSV and toolchain versions.
+Download the run artifact for per-file results and toolchain versions.
 Durations include process startup and output collection. Compare runs on
 similar machines. Only `compare` and `all` install the Python reference CLI.
 

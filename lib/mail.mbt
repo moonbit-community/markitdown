@@ -3,6 +3,7 @@ fn mail_header(
   out : Writer,
   fields : Map[String, String],
 ) -> Unit raise ConvertError {
+  let start = out.length
   let lines = []
   for
     name in [
@@ -23,6 +24,7 @@ fn mail_header(
     if standalone {
       out.block("## Content")
     }
+    out.mark(start, "message headers")
   }
 }
 
@@ -53,23 +55,29 @@ fn render_msg(out : Writer, data : Bytes) -> Unit raise ConvertError {
     "to": recipients("to"),
     "cc": recipients("cc"),
   })
+  let start = out.length
   if env.html is Some(s) && !s.trim().is_empty() {
     out.block(html_markdown(out, s, None))
   } else {
     out.block(env.text.unwrap_or(env.rtf_text.unwrap_or("")))
   }
+  out.mark(start, "message body")
   for file in message.attachments {
+    let start = out.length
     out.block(heading(2, file.filename.unwrap_or("Attachment")))
     out.attachment(
       file.data,
       file.filename.unwrap_or("Attachment"),
       file.media_type.unwrap_or("application/octet-stream"),
     )
+    out.mark(start, file.filename.unwrap_or("attachment"))
   }
   for embedded in message.embedded {
+    let start = out.length
     let nested = embedded.message.envelope
     out.block(heading(2, nested.subject.unwrap_or("Attached message")))
     out.block(nested.text.unwrap_or(nested.rtf_text.unwrap_or("")))
+    out.mark(start, "attached message")
   }
 }
 

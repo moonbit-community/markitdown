@@ -9,7 +9,7 @@ on:
         type: choice
         required: true
         default: smoke
-        options: [smoke, quality, benchmark, compare, stress, all]
+        options: [smoke, quality, pdf, benchmark, compare, stress, all]
 
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ZSeanYves/markitdown-quality-lab
-          ref: 8400acf64ddd5037ba1290fb58e2559226950a24
+          ref: 9cf4aecc9fb6414ca49aad40dd88e7b7ce5a8aa1
           path: markitdown-quality-lab
           persist-credentials: false
       - name: Record revisions and toolchain
@@ -67,11 +67,21 @@ jobs:
           "$RUNNER_TEMP/reference/bin/pip" freeze > markitdown-quality-lab/reports/reference.txt
           echo "REFERENCE=$RUNNER_TEMP/reference/bin/markitdown" >> "$GITHUB_ENV"
       - name: Validate the installed CLI
+        if: inputs.suite != 'pdf'
         working-directory: markitdown-quality-lab
         run: |
           moon fmt --check run.mbtx
           moon check --target native --warn-list +73 --deny-warn run.mbtx
           moon run --target native --release run.mbtx -- "$SUITE" "$RUNNER_TEMP/bin/markitdown" ${REFERENCE:+"$REFERENCE"} | tee reports/summary.txt
+      - name: Score the independent PDF benchmark
+        if: inputs.suite == 'pdf' || inputs.suite == 'all'
+        working-directory: markitdown-quality-lab
+        run: |
+          moon fmt --check pdf.mbtx
+          moon check --target native --warn-list +73 --deny-warn pdf.mbtx
+          python3 -m venv "$RUNNER_TEMP/scorer"
+          "$RUNNER_TEMP/scorer/bin/pip" install -q -r requirements-pdf.txt
+          moon run --target native --release pdf.mbtx -- "$RUNNER_TEMP/bin/markitdown" "$RUNNER_TEMP/scorer/bin/python" | tee reports/pdf.txt
       - name: Keep the results even when a case fails
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

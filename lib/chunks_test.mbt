@@ -34,3 +34,17 @@ test "sniffed data treats ordinary bracketed text consistently" {
     _ => fail("explicit JSON requires valid input")
   }
 }
+
+///|
+test "long tables report contiguous logical records even across embedded newlines" {
+  let doc = @lib.convert_text(
+    "id,name\n1,\"a\nb\"\n2," + "🌙".repeat(600) + "\n3,y",
+    name="a.csv",
+  )
+  assert_eq(doc.spans.map(s => s.source), ["csv records 1-3", "csv records 4-4"])
+  assert_eq(doc.spans[0].end, doc.spans[1].start)
+  assert_eq(doc.spans[1].end, doc.content.length())
+  for chunk in doc.chunks(max_chars=100) {
+    assert_false(chunk.sources.is_empty())
+  }
+}

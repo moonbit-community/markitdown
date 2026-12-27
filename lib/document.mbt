@@ -167,12 +167,44 @@ fn Writer::block(self : Writer, s : StringView) -> Unit raise ConvertError {
 }
 
 ///|
+/// Give unstructured output stable line references. A CSV record occupies
+/// one rendered row, with an extra separator after its first record. Bound
+/// span count by grouping short lines instead of allocating per cell or line.
+fn output_spans(content : String, format : String) -> Array[Span] {
+  let spans = []
+  let rows = format is ("csv" | "tsv")
+  let mut start = 0
+  let mut first = 1
+  let mut line = 0
+  let mut end = 0
+  for part in content.split("\n") {
+    line += 1
+    end = (end + part.length() + 1).min(content.length())
+    if end > start &&
+      (end == content.length() || end - start >= 1024) &&
+      !(rows && line == 1) {
+      let last = if rows { line - 1 } else { line }
+      let unit = if rows { "records" } else { "Markdown lines" }
+      spans.push({ start, end, source: "\{format} \{unit} \{first}-\{last}", })
+      start = end
+      first = last + 1
+    }
+  }
+  spans
+}
+
+///|
 fn Writer::finish(self : Writer, format : String) -> Document {
+  let content = self.buf.to_string()
   {
     format,
-    content: self.buf.to_string(),
+    content,
     metadata: self.metadata,
-    spans: self.spans,
+    spans: if self.spans.is_empty() {
+      output_spans(content, format)
+    } else {
+      self.spans
+    },
     assets: self.assets,
     warnings: self.warnings,
   }

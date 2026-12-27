@@ -175,8 +175,11 @@ test "Word source ranges include list items and notes use their own relationship
       ),
     ]),
   )
-  let snippets = doc.spans.map(s => doc.content[s.start:s.end].to_owned())
+  let snippets = doc.spans[:3]
+    .to_owned()
+    .map(s => doc.content[s.start:s.end].to_owned())
   inspect(snippets.join("|"), content="- One|- Two|Last[^footnote-3]")
+  assert_eq(doc.spans[3].source, "footnote-3")
   assert_true(doc.content.contains("[Note](https://example.org/footnote)"))
   assert_false(doc.content.contains("example.org/main"))
 }
@@ -368,4 +371,68 @@ test "Office charts retain nested categories and number formats" {
     ]),
   )
   assert_true(doc.content.contains("| Region / A |  |\n| Region / B | 30% |"))
+}
+
+///|
+test "duration, clock, numeric identifier and percent are distinct Excel formats" {
+  let doc = @lib.convert_bytes(
+    archive([
+      (
+        "xl/workbook.xml", "<workbook xmlns:r='r'><sheets><sheet name='Data' r:id='a'/></sheets></workbook>",
+      ),
+      (
+        "xl/_rels/workbook.xml.rels", "<Relationships><Relationship Id='s' Type='styles' Target='styles.xml'/><Relationship Id='a' Type='worksheet' Target='s.xml'/></Relationships>",
+      ),
+      (
+        "xl/styles.xml",
+        (
+          #|<styleSheet><numFmts><numFmt numFmtId="164" formatCode="000000"/><numFmt numFmtId="165" formatCode="[mm]:ss"/></numFmts>
+          #|<cellXfs><xf numFmtId="46"/><xf numFmtId="20"/><xf numFmtId="164"/><xf numFmtId="9"/><xf numFmtId="165"/></cellXfs></styleSheet>
+        ),
+      ),
+      (
+        "xl/s.xml",
+        (
+          #|<worksheet><sheetData><row><c s="0"><v>2.5</v></c><c s="1"><v>2.5</v></c><c s="2"><v>0012</v></c><c s="3"><v>0.29</v></c><c s="4"><v>1.5</v></c></row>
+          #|<row><c s="2"><v>1234567890123456789</v></c><c s="3"><v>5.25E-3</v></c></row></sheetData></worksheet>
+        ),
+      ),
+    ]),
+  )
+  assert_true(
+    doc.content.contains("| 60:00:00 | 12:00:00 | 000012 | 29% | 2160:00 |"),
+  )
+  assert_true(doc.content.contains("| 1234567890123456789 | 0.525% |"))
+}
+
+///|
+test "Word lists count independently and restart nested numbering" {
+  let items = [("1", 0), ("1", 1), ("1", 1), ("2", 0), ("1", 0), ("1", 1)].map(pair => {
+    let (id, level) = pair
+    "<w:p><w:pPr><w:numPr><w:numId w:val='\{id}'/><w:ilvl w:val='\{level}'/></w:numPr></w:pPr><w:r><w:rPr><w:u w:val='single'/></w:rPr><w:t>item</w:t></w:r></w:p>"
+  })
+  let doc = @lib.convert_bytes(
+    archive([
+      (
+        "word/document.xml",
+        "<w:document xmlns:w='w'><w:body>" +
+        items.join("") +
+        "</w:body></w:document>",
+      ),
+      (
+        "word/numbering.xml",
+        (
+          #|<w:numbering xmlns:w="w"><w:abstractNum w:abstractNumId="a">
+          #|<w:lvl w:ilvl="0"><w:start w:val="7"/><w:numFmt w:val="decimal"/></w:lvl>
+          #|<w:lvl w:ilvl="1"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>
+          #|<w:num w:numId="1"><w:abstractNumId w:val="a"/></w:num>
+          #|<w:num w:numId="2"><w:abstractNumId w:val="a"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="42"/></w:lvlOverride></w:num></w:numbering>
+        ),
+      ),
+    ]),
+  )
+  inspect(
+    doc.content,
+    content="7. <u>item</u>\n  1. <u>item</u>\n  2. <u>item</u>\n42. <u>item</u>\n8. <u>item</u>\n  1. <u>item</u>",
+  )
 }

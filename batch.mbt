@@ -4,6 +4,48 @@ fn contains_path(dir : String, p : String) -> Bool {
 }
 
 ///|
+/// Only move an output if it is still byte-for-byte the previous result.
+/// Neither manifest paths nor arbitrary files in the output tree are trusted.
+async fn prior_outputs(report : String) -> Map[String, String] {
+  let outputs = Map([])
+  guard @fs.exists(report) && @fs.file_size(report) <= 32L * 1024L * 1024L else {
+    return outputs
+  }
+  let json = @json.parse(@fs.read_text(report)) catch { _ => return outputs }
+  if json is { "files": Array(items), .. } {
+    for item in items {
+      if item is { "output": String(path), "sha256": String(hash), .. } {
+        outputs[path] = hash
+      }
+    }
+  }
+  outputs
+}
+
+///|
+async fn retire_output(dest : String, rel : String, hash : String?) -> String? {
+  let path = dest + "/" + rel
+  guard hash is Some(expected) &&
+    @fs.exists(path) &&
+    @fs.kind(path, follow_symlink=false) is Regular &&
+    @env.rand(12) is Some(random) else {
+    return None
+  }
+  let digest = @sha256.Sha256()
+  let file = @fs.open(path, mode=ReadOnly)
+  {
+    defer file.close()
+    while file.read() is Some(bytes) {
+      digest.update(bytes)
+    }
+  }
+  guard @hex.encode(digest.finish()) == expected else { return None }
+  let backup = rel + "." + @hex.encode(random) + ".stale"
+  @fs.rename(path, dest + "/" + backup)
+  Some(backup)
+}
+
+///|
 /// Preserve the input extension so a.docx and a.pdf can coexist. Never walk
 /// output directories or symlinks, and reject aliased manifest destinations.
 async fn convert_directory(
@@ -27,6 +69,8 @@ async fn convert_directory(
   }
   let suffix = if config.output is Markdown { ".md" } else { ".json" }
   let files : Array[Json] = []
+  let previous = prior_outputs(report)
+  let mut partial = 0
   let mut errors = 0
   let dirs = [""]
   while dirs.pop() is Some(dir) {
@@ -44,19 +88,48 @@ async fn convert_directory(
         }
         Regular => {
           check_sidecar(output + suffix, report, assets=config.assets)
-          try convert_one(config, input, output + suffix, None) catch {
+          try
+            convert_one(config, input, output + suffix, None, batch=true)
+          catch {
             e => {
-              files.push({ "input": rel, "error": "\{e}" })
+              let backup = retire_output(
+                dest,
+                rel + suffix,
+                previous.get(rel + suffix),
+              ) catch {
+                issue => {
+                  @stdio.stderr.text.write(
+                    "markitdown: could not move prior output for \{rel}: \{issue}\n",
+                  )
+                  None
+                }
+              }
+              files.push({
+                "input": rel,
+                "status": "failed",
+                "error": "\{e}",
+                "backup": match backup {
+                  Some(p) => Json(p)
+                  None => Json::null()
+                },
+              })
               @stdio.stderr.text.write("markitdown: \{rel}: \{e}\n")
               errors += 1
             }
           } noraise {
-            kind =>
+            result => {
+              if result.status == "partial" {
+                partial += 1
+              }
               files.push({
                 "input": rel,
-                "format": kind,
+                "status": result.status,
+                "format": result.format,
+                "warnings": Json(result.warnings),
+                "sha256": result.digest,
                 "output": rel + suffix,
               })
+            }
           }
         }
         _ => ()
@@ -64,15 +137,16 @@ async fn convert_directory(
     }
   }
   let summary : Json = {
-    "converted": files.length() - errors,
+    "converted": files.length() - errors - partial,
+    "partial": partial,
     "failed": errors,
     "files": files,
   }
   save(report, @utf8.encode(summary.stringify(indent=2) + "\n"))
   @stdio.stderr.text.write(
-    "Converted \{files.length() - errors} file(s), \{errors} failed. Manifest: \{report}\n",
+    "Converted \{files.length() - errors - partial} file(s), \{partial} partial, \{errors} failed. Manifest: \{report}\n",
   )
-  if errors > 0 {
+  if errors + partial > 0 {
     1
   } else {
     0

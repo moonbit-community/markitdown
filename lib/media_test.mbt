@@ -23,7 +23,7 @@ async test "audio metadata and transcript ranges are preserved together" {
   inspect(doc.metadata["sample_rate"], content="8000 Hz")
   inspect(doc.metadata["bit_depth"], content="16 bits")
   let spoken = doc.with_transcript(() => " A sentence. 🌙\n")
-  let s = spoken.spans[0]
+  let s = spoken.spans[1]
   assert_true(spoken.content.has_prefix(doc.content))
   assert_eq(spoken.content[s.start:s.end].to_owned(), "A sentence. 🌙")
   let other = @lib.convert_text("hello").with_transcript(() => {

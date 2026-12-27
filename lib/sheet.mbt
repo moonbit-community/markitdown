@@ -37,6 +37,8 @@ fn render_xls(out : Writer, data : Bytes) -> Unit raise ConvertError {
 priv enum NumberStyle {
   General
   Percent
+  Digits(Int32)
+  Elapsed(Int32)
   Date
   Time
   DateTime
@@ -47,11 +49,23 @@ fn number_style(id : Int32, code : String) -> NumberStyle {
   match id {
     9 | 10 => return Percent
     14..<=17 | 27..<=36 | 50..<=58 => return Date
-    18..<=21 | 45..<=47 => return Time
+    18..<=21 | 45 | 47 => return Time
+    46 => return Elapsed(3600)
     22 => return DateTime
     _ => ()
   }
   let lower = code.to_lower()
+  if lower.length() > 1 &&
+    lower.length() <= 255 &&
+    lower.trim(chars="0").is_empty() {
+    return Digits(lower.length())
+  }
+  for (unit, divisor) in [("h", 3600), ("m", 60), ("s", 1)] {
+    if lower.contains("[" + unit + "]") ||
+      lower.contains("[" + unit + unit + "]") {
+      return Elapsed(divisor)
+    }
+  }
   let date = lower.contains("yy") || lower.contains("dd")
   let time = lower.contains("h:") || lower.contains("ss")
   if date && time {
@@ -102,10 +116,38 @@ fn display_number(value : String, style : NumberStyle, mac : Bool) -> String {
     return value
   }
   if style is Percent {
-    return (n * 100.0).to_string() + "%"
+    // Move the decimal point before binary conversion (0.29 * 100 rounds down).
+    let scaled = match value.to_lower().find("e") {
+      Some(i) => {
+        let power = @string.parse_int(value[i + 1:]) catch { _ => return value }
+        "\{value[:i]}e\{power+2}"
+      }
+      None => value + "e2"
+    }
+    let percent = @string.parse_double(scaled) catch { _ => return value }
+    return if percent.is_finite() { percent.to_string() + "%" } else { value }
+  }
+  if style is Digits(width) {
+    let raw = value.trim_start(chars="-")
+    if raw.iter().all(c => c is ('0'..<='9')) {
+      return value[:value.length() - raw.length()].to_owned() +
+        "0".repeat((width - raw.length()).max(0)) +
+        raw.to_owned()
+    }
+    return value
   }
   guard n >= 0.0 && n <= 2958465.0 else { return value }
   let seconds = (n * 86400.0).round().to_int64()
+  if style is Elapsed(divisor) {
+    let total = (seconds / divisor.to_int64()).to_string()
+    let count = if total.length() == 1 { "0" + total } else { total }
+    let rest = (seconds % 3600L).to_int()
+    return match divisor {
+      3600 => count + ":" + two(rest / 60) + ":" + two(rest % 60)
+      60 => count + ":" + two(rest % 60)
+      _ => count
+    }
+  }
   let clock = (seconds % 86400L).to_int()
   let time = two(clock / 3600) +
     ":" +

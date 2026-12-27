@@ -2,6 +2,7 @@
 priv struct Html {
   out : Writer
   image : ((String, String) -> String raise ConvertError)?
+  hidden_classes : Set[String]
   base : @url.Url?
 }
 
@@ -37,13 +38,49 @@ fn html_markdown(
   } else {
     base
   }
-  let html : Html = { out, image, base, }
+  let hidden_classes : Set[String] = Set([])
+  for sheet in (doc.all("style") catch { _ => [] }) {
+    if sheet.has_attr("media") {
+      continue
+    }
+    // Only static, top-level class rules. Do not apply conditional CSS.
+    let css = sheet.text()
+    let mut depth = 0
+    let mut start = 0
+    for i in 0..<css.length() {
+      if css[i] == '{' {
+        depth += 1
+      } else if css[i] == '}' {
+        depth = (depth - 1).max(0)
+        if depth == 0 {
+          if css[start:i].split_once("{") is Some((selectors, body)) &&
+            !body.contains("{") &&
+            hidden_style(body.to_owned()) {
+            for selector in selectors.split(",") {
+              let name = selector.trim()
+              if name.has_prefix(".") &&
+                name.length() > 1 &&
+                name[1:]
+                .iter()
+                .all(c => {
+                  c is ('a'..<='z' | 'A'..<='Z' | '0'..<='9' | '-' | '_')
+                }) {
+                hidden_classes.insert(name[1:].to_owned())
+              }
+            }
+          }
+          start = i + 1
+        }
+      }
+    }
+  }
+  let html : Html = { out, image, base, hidden_classes, }
   // Prefer the page's declared content over site-wide navigation. Preserve
   // the original body when the landmark is missing, hidden or ambiguous.
   if image is None &&
     (doc.all("main") catch { _ => [] }) is [main] &&
     (doc.find("nav") catch { _ => None }) is Some(_) &&
-    visible_main(main) {
+    html.visible_main(main) {
     let body = html.children(main.children(), 0).text
     if !body.trim().is_empty() {
       return body
@@ -57,9 +94,9 @@ fn html_markdown(
 }
 
 ///|
-fn visible_main(elem : @html.Element) -> Bool {
+fn Html::visible_main(self : Html, elem : @html.Element) -> Bool {
   for current = elem {
-    if html_hidden(current) {
+    if self.hidden(current) {
       return false
     }
     match current.parent() {
@@ -87,14 +124,34 @@ fn html_tag(el : @html.Element) -> String {
 }
 
 ///|
-fn html_hidden(el : @html.Element) -> Bool {
+fn hidden_style(style : String) -> Bool {
+  for declaration in style.to_lower().split(";") {
+    if declaration.split_once(":") is Some((key, value)) {
+      let v = value.to_owned().replace_all(old="!important", new="").trim()
+      if (key.trim() == "display" && v == "none") ||
+        (key.trim() == "visibility" && v == "hidden") {
+        return true
+      }
+    }
+  }
+  false
+}
+
+///|
+fn Html::hidden(self : Html, el : @html.Element) -> Bool {
   if el.has_attr("hidden") || el.get_attr("aria-hidden") == Some("true") {
     return true
   }
   if el.get_attr("style") is Some(style) {
-    let css = style.to_lower().replace_all(old=" ", new="")
-    if css.contains("display:none") || css.contains("visibility:hidden") {
+    if hidden_style(style) {
       return true
+    }
+  }
+  if !self.hidden_classes.is_empty() && el.get_attr("class") is Some(names) {
+    for name in names.split(" ") {
+      if self.hidden_classes.contains(name.to_owned()) {
+        return true
+      }
     }
   }
   false
@@ -151,7 +208,7 @@ fn Html::children(
           | "canvas"
           | "input"
           | "button") ||
-          html_hidden(el) {
+          self.hidden(el) {
           continue
         }
         if tag == "br" {
@@ -333,7 +390,7 @@ fn Html::list(
   let ordered = html_tag(el) == "ol"
   let mut number = attr_int(el.get_attr("start"), 1)
   for child in el.children() {
-    guard child is Element(li) && html_tag(li) == "li" && !html_hidden(li) else {
+    guard child is Element(li) && html_tag(li) == "li" && !self.hidden(li) else {
       continue
     }
     let body = self.children(li.children(), depth).text
@@ -364,7 +421,7 @@ fn Html::table(
   let mut caption = ""
   let tr : Array[@html.Element] = []
   for child in el.children() {
-    guard child is Element(part) && !html_hidden(part) else { continue }
+    guard child is Element(part) && !self.hidden(part) else { continue }
     match html_tag(part) {
       "caption" => caption = compact(part.text())
       "tr" => tr.push(part)
@@ -378,18 +435,29 @@ fn Html::table(
     }
   }
   let spans : Map[Int32, Int32] = Map([])
+  let mut headers = true
+  let mut parents : Array[String] = []
+  let mut header_budget = self.out.options.max_output_chars
   for i, row in tr {
-    if html_hidden(row) {
+    if self.hidden(row) {
       continue
     }
     let values = []
+    let groups = []
+    let mut grouped = false
     for part in row.children() {
       guard part is Element(cell) &&
         html_tag(cell) is ("td" | "th") &&
-        !html_hidden(cell) else {
+        !self.hidden(cell) else {
         continue
       }
+      if html_tag(cell) != "th" {
+        headers = false
+      }
       while spans.get(values.length()).unwrap_or(0) > i {
+        if headers {
+          groups.push("")
+        }
         values.push("")
       }
       let cols = attr_int(cell.get_attr("colspan"), 1).max(1)
@@ -402,16 +470,53 @@ fn Html::table(
       }
       check_shape(tr.length(), values.length() + cols)
       let text = self.children(cell.children(), depth).text
+      if cols > 1 {
+        grouped = true
+      }
       for j in 0..<cols {
         if height > 1 {
           spans[values.length()] = i + height
         }
+        if headers {
+          groups.push(text)
+        }
         values.push(if j == 0 { text } else { "" })
       }
     }
-    if !values.is_empty() {
+    if values.is_empty() {
+      continue
+    }
+    // Markdown has one header row. Carry a spanning parent into each
+    // subheading and retain the original label under vertical spans.
+    if headers && !parents.is_empty() {
+      for j, parent in parents {
+        if parent.is_empty() {
+          continue
+        }
+        let child = groups.get(j).unwrap_or("")
+        header_budget -= parent.length() + child.length()
+        if header_budget < 0 {
+          raise Limit("HTML table headers")
+        }
+        let title = if child.is_empty() {
+          parent
+        } else {
+          parent + " / " + child
+        }
+        if j < values.length() {
+          values[j] = title
+          groups[j] = title
+        } else {
+          values.push(title)
+          groups.push(title)
+        }
+      }
+      rows[0] = values
+    } else {
       rows.push(values)
     }
+    headers = headers && grouped
+    parents = groups
   }
   let md = table(rows, self.out.options.max_output_chars)
   if caption == "" {

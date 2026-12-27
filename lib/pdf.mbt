@@ -7,6 +7,12 @@ fn PdfLine::project(
   if self.columns.length() == columns.length() {
     for i, x in self.columns {
       if (columns[i] - x).abs() > self.em {
+        if first &&
+          (i == 0 || x > columns[i - 1] + self.em) &&
+          (i + 1 == columns.length() || self.ends[i] < columns[i + 1] + self.em) &&
+          x >= columns[i] - self.em {
+          continue
+        }
         return None
       }
     }
@@ -47,6 +53,12 @@ fn pdf_rows(
   for i in 1..<lines.length().min(3) {
     guard nearby(i) else { break }
     let candidate = lines[i].columns
+    if i == 1 &&
+      candidate.length() == columns.length() &&
+      lines[0].bold &&
+      lines[0].project(candidate, first=true) is Some(_) {
+      columns = candidate
+    }
     guard candidate.length() > columns.length() else { continue }
     let expanded = []
     for n, part in lines[:i] {
@@ -79,6 +91,102 @@ fn page_number(s : String) -> Bool {
 }
 
 ///|
+fn section_number(s : String) -> Bool {
+  lexmatch s[:] {
+    re"^([0-9]{1,3}(\.[0-9]+)*\.?|[A-Z](\.[0-9]+)*\.?) +[A-Z].*$" => true
+    _ => false
+  }
+}
+
+///|
+fn pdf_heading(
+  lines : Array[PdfLine],
+  i : Int32,
+  normal : Double,
+  text : String,
+) -> Bool {
+  let line = lines[i]
+  if text.to_lower() is ("table of contents" | "contents") {
+    return true
+  }
+  guard line.cells.length() <= 2 &&
+    !text.has_prefix("•") &&
+    !text.has_prefix("*") &&
+    !text.has_prefix("⮚") &&
+    !text.has_prefix("Figure ") &&
+    !text.has_prefix("Table ") &&
+    !text.has_prefix("Table:") &&
+    text.length() < 150 &&
+    line.em >= normal * 0.93 else {
+    return false
+  }
+  let large = line.em >= normal * 1.23
+  if large &&
+    (line.cells.length() == 1 || (line.margin && line.cells.length() == 2)) {
+    return true
+  }
+  let numbered = section_number(text)
+  if line.cells.length() > 1 &&
+    (
+      !numbered ||
+      line.cells[1].all(c => c.is_ascii_digit()) ||
+      line.cells[0].length() > 9
+    ) {
+    return false
+  }
+  if text.has_suffix(".") && !large {
+    return false
+  }
+  let before = if i > 0 { lines[i - 1].y - line.y } else { 1000.0 }
+  let after = if i + 1 < lines.length() { line.y - lines[i + 1].y } else { 0.0 }
+  let separate = before > line.em * 1.65 || before < 0
+  let caps = text.length() >= 5 &&
+    text.iter().any(c => c is ('A'..<='Z')) &&
+    !text.iter().any(c => c is ('a'..<='z'))
+  if line.bold && (numbered || caps || (separate && !line.margin)) {
+    return true
+  }
+  if line.em >= normal * 1.06 &&
+    (
+      (numbered && !line.margin) ||
+      (separate && after >= line.em * 1.4 && text.length() < 58)
+    ) {
+    return true
+  }
+  if (numbered || caps) &&
+    separate &&
+    after > line.em * 1.45 &&
+    text.length() < 82 &&
+    !line.margin {
+    return true
+  }
+  i == 0 &&
+  !line.margin &&
+  text.length() >= 5 &&
+  text.length() < 65 &&
+  after > line.em * 2.0 &&
+  !text.contains(":")
+}
+
+///|
+/// Paired footnote numbers, list markers and page references do not
+/// establish a data table even when their baselines line up perfectly.
+fn list_columns(line : PdfLine) -> Bool {
+  guard line.cells is [a, b] else { return false }
+  if a.length() > 28 && (b.length() > 20 || b.all(c => c.is_ascii_digit())) {
+    return true
+  }
+  if a.has_prefix("Section ") && b.all(c => c.is_ascii_digit()) {
+    return true
+  }
+  lexmatch a[:] {
+    re"^([•●▪◦–]|-|[0-9]+[.)])$" => true
+    re"^[0-9]+$" => b.length() > 20
+    _ => false
+  }
+}
+
+///|
 fn pdf_text(
   lines : Array[PdfLine],
   normal : Double,
@@ -92,12 +200,21 @@ fn pdf_text(
       paragraph.reset()
     }
   }
+  let contents = lines[:lines.length().min(4)]
+    .iter()
+    .any(l => !l.ruled_table && l.cells[0].to_lower().has_suffix("contents"))
   let mut previous : PdfLine? = None
   let mut i = 0
   while i < lines.length() {
     let line = lines[i]
     let text = line.cells.join("  ")
     i += 1
+    if line.ruled_table {
+      flush()
+      blocks.push(text)
+      previous = None
+      continue
+    }
     if line.margin &&
       (
         repeated.get(text).unwrap_or(0) >= 3 ||
@@ -107,7 +224,30 @@ fn pdf_text(
       lines.length() > 1 {
       continue
     }
-    if line.cells.length() > 1 {
+    if (!contents || i == 1 || text.to_lower().has_suffix("contents")) &&
+      pdf_heading(lines, i - 1, normal, text) {
+      let mut title = line.cells.join(" ")
+      while i < lines.length() && title.length() < 150 {
+        let next = lines[i]
+        let gap = lines[i - 1].y - next.y
+        guard next.cells.length() == 1 &&
+          gap > 0.0 &&
+          gap < line.em * 1.55 &&
+          (next.em - line.em).abs() < 0.25 &&
+          next.bold == line.bold &&
+          (line.em > normal * 1.06 || line.bold) &&
+          !section_number(next.cells[0]) else {
+          break
+        }
+        title += " " + next.cells[0]
+        i += 1
+      }
+      flush()
+      blocks.push(heading(if line.em >= normal * 1.65 { 1 } else { 2 }, title))
+      previous = None
+      continue
+    }
+    if !contents && line.cells.length() > 1 && !list_columns(line) {
       let rows = pdf_rows(lines[i - 1:])
       if rows.length() >= 2 {
         i += rows.length() - 1
@@ -117,12 +257,7 @@ fn pdf_text(
         continue
       }
     }
-    if line.em >= normal * 1.23 && text.length() < 180 {
-      flush()
-      blocks.push(heading(if line.em >= normal * 1.65 { 1 } else { 2 }, text))
-      previous = None
-      continue
-    }
+
     let mut join = " "
     if previous is Some(prev) {
       let last = prev.cells[prev.cells.length() - 1]
@@ -164,6 +299,9 @@ fn pdf_text(
 }
 
 ///|
+const PDF_PAGE_BUDGET = 2000000
+
+///|
 fn render_pdf(out : Writer, data : Bytes) -> Unit raise ConvertError {
   let doc = @pdf.pdf_read_document_from_bytes(data) catch {
     e => raise Invalid("PDF: \{@pdfcore.pdf_error_summary(e)}")
@@ -193,14 +331,18 @@ fn render_pdf(out : Writer, data : Bytes) -> Unit raise ConvertError {
   let sizes : Map[Int32, Int32] = Map([])
   let repeated : Map[String, Int32] = Map([])
   let mut chars = 0
+  let incomplete = []
+  let sparse = []
   for i, page in pages {
     let pictures = if out.options.images is AltText { None } else { Some([]) }
     let text = PageText::{
       glyphs: [],
       rotated: [],
-      budget: 2000000,
+      budget: PDF_PAGE_BUDGET,
       pictures,
       unmapped: false,
+      image_area: 0.0,
+      rules: [],
     }
     let box = doc.parse_rectangle(page.mediabox) catch {
       _ => raise Invalid("PDF page \{i+1} has no valid media box")
@@ -218,15 +360,36 @@ fn render_pdf(out : Writer, data : Bytes) -> Unit raise ConvertError {
       )
       text.collect(doc, state, page.resources, ops, 0)
     } catch {
-      e => out.warn("PDF page \{i+1}: \{@pdfcore.pdf_error_summary(e)}")
-    }
-    if text.budget < 0 {
-      raise Limit("PDF page complexity")
+      SoftError("PDF page complexity") => raise Limit("PDF page complexity")
+      e => {
+        incomplete.push((i + 1).to_string())
+        out.warn("PDF page \{i+1}: \{@pdfcore.pdf_error_summary(e)}")
+      }
     }
     if text.unmapped {
       out.warn("PDF page \{i+1}: omitted unmapped characters")
     }
+    let area = (box.max_x - box.min_x) * (box.max_y - box.min_y)
+    let count = text.glyphs.length() + text.rotated.length()
+    if count > 0 &&
+      count < 64 &&
+      (text.image_area > area * 0.4 || text.budget < PDF_PAGE_BUDGET - 5000) {
+      sparse.push((i + 1).to_string())
+    }
+    // Imposed spreads can carry a second page outside the visible media box.
+    text.glyphs.retain(g => {
+      g.end >= box.min_x &&
+      g.x <= box.max_x &&
+      g.y >= box.min_y - g.em &&
+      g.y <= box.max_y + g.em
+    })
+    let tables = text.tables()
     let lines = arrange_lines(text.glyphs, box.min_y, box.max_y)
+    if !tables.is_empty() {
+      lines.append(tables)
+      lines.sort_by_key(l => -l.y)
+    }
+    let lines = reading_order(lines, box.min_x, box.max_x)
     lines.append(arrange_lines(text.rotated, box.min_x, box.max_x))
     let seen = Set([])
     for line in lines {
@@ -236,7 +399,9 @@ fn render_pdf(out : Writer, data : Bytes) -> Unit raise ConvertError {
         if chars > out.options.max_output_chars {
           raise Limit("PDF text")
         }
-        sizes[size] = sizes.get(size).unwrap_or(0) + cell.length()
+        if !line.ruled_table {
+          sizes[size] = sizes.get(size).unwrap_or(0) + cell.length()
+        }
       }
       if line.margin &&
         line.cells.length() == 1 &&
@@ -247,6 +412,13 @@ fn render_pdf(out : Writer, data : Bytes) -> Unit raise ConvertError {
       }
     }
     content.push((lines, pictures))
+  }
+  if !sparse.is_empty() {
+    out.metadata["sparse_text_pages"] = sparse.join(",")
+    out.warn(sparse_warning(sparse.length()))
+  }
+  if !incomplete.is_empty() {
+    out.metadata["incomplete_pages"] = incomplete.join(",")
   }
   let mut normal = 12
   for size, count in sizes {

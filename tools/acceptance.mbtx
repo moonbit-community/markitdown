@@ -221,6 +221,36 @@ async fn paths(exe : String, root : String, dir : String) -> Unit {
     is { "converted": 1, "failed": 1, .. },
   )
   assert_eq(@fs.read_text(dest + "/name.txt.md"), "Hello 🌙")
+  let retry = dir + "/retry"
+  let output = dir + "/retry-output"
+  @fs.mkdir(retry)
+  for name in ["old.json", "edited.json"] {
+    @fs.write_text(retry + "/" + name, "{\"key\":42}")
+  }
+  ignore(cli(exe, ["batch", retry, output]))
+  let old = @fs.read_text(output + "/old.json.md")
+  @fs.write_text(output + "/edited.json.md", "local changes")
+  for name in ["old.json", "edited.json"] {
+    @fs.write_text(retry + "/" + name, "{")
+  }
+  ignore(cli(exe, ["batch", retry, output], code=1))
+  assert_false(@fs.exists(output + "/old.json.md"))
+  assert_eq(@fs.read_text(output + "/edited.json.md"), "local changes")
+  guard @json.parse(@fs.read_text(output + "/manifest.json"))
+    is { "files": Array(files), .. } &&
+    files
+    .iter()
+    .filter_map(f => {
+      match f {
+        { "backup": String(path), .. } => Some(path)
+        _ => None
+      }
+    })
+    .next()
+    is Some(path) else {
+    fail("expected a recovery copy")
+  }
+  assert_eq(@fs.read_text(output + "/" + path), old)
   let nested = dest + "/name.txt.md.assets"
   @fs.mkdir(nested)
   let existing = nested + "/image01.png"

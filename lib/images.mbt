@@ -134,9 +134,11 @@ async fn local_images(
     }
   }
   out.append(doc.content[pos:])
+  let content = out.buf.to_string()
   {
     ..doc,
-    content: out.buf.to_string(),
+    content,
+    spans: output_spans(content, doc.format),
     assets: out.assets,
     warnings: out.warnings,
   }
