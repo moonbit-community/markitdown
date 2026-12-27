@@ -1,35 +1,39 @@
 name = "ZSeanYves/markitdown"
 
-version = "0.8.0"
+version = "0.9.0"
 
 import {
-  "moonbitlang/x@0.5.5",
-  "moonbitlang/async@0.22.4",
-  "moonbit-community/flate@0.8.5",
+  "Fyx-9998/mbchardet@0.1.0",
+  "Xcsa-ee/moonxls@0.1.0",
+  "Xpeng/moonmsg@0.2.2",
+  "bzdhxj/MoonCCITT@0.2.1",
+  "justjavac/html@0.2.1",
+  "justjavac/xml@0.1.2",
+  "moonbit-community/toml@0.5.2",
+  "moonbit-community/unicode-data@0.9.0",
+  "moonbit-community/yaml@0.0.10",
+  "moonbitlang/pdflite@0.4.15",
+  "moonbitlang/x@0.5.10",
 }
 
 readme = "README.md"
 
-repository = "https://github.com/ZSeanYves/markitdown.git"
+repository = "https://github.com/moonbit-community/markitdown"
 
 license = "Apache-2.0"
 
 keywords = [
-  "moonbit",
   "markdown",
-  "document-to-markdown",
-  "document-conversion",
+  "cli",
+  "document",
   "pdf",
   "docx",
   "xlsx",
   "pptx",
   "epub",
-  "rag",
-  "content-ingestion",
-  "cli",
 ]
 
-description = "A MoonBit-native document-to-Markdown converter with multi-format parsing, metadata, assets, batch conversion, and validation tooling"
+description = "Native document to Markdown conversion for MoonBit and the command line"
 
 preferred_target = "native"
 

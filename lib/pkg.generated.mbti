@@ -2,390 +2,83 @@
 package "ZSeanYves/markitdown/lib"
 
 import {
+  "moonbitlang/core/async/io",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
-pub fn api_v0_8() -> ApiV0_8
+pub fn convert_bytes(Bytes, name? : String, options? : Options) -> Document raise ConvertError
 
-pub fn capabilities() -> Array[Capability]
+pub async fn convert_file(String, options? : Options, read_local_images? : Bool) -> Document raise ConvertError
 
-pub fn capabilities_json() -> String
+pub async fn convert_reader(&@io.BinaryReader, name? : String, options? : Options) -> Document raise ConvertError
 
-pub async fn convert(Input, options? : ConvertOptions) -> Result[Output, ConvertError]
+pub fn convert_text(String, name? : String, options? : Options) -> Document raise ConvertError
 
-pub async fn convert_to_sink(Input, OutputSink, options? : ConvertOptions) -> Result[ConversionSummary, ConvertError]
+pub fn format_hint(StringView) -> String?
+
+pub fn supported_formats() -> Array[String]
 
 // Errors
-#derive(Eq, @debug.Debug)
+#derive(@debug.Debug)
 pub(all) suberror ConvertError {
-  UnsupportedCapability(String)
-  DetectionFailed(String)
-  ParseFailed(String)
-  RenderFailed(String)
-  ResourceLimitExceeded(kind~ : String, observed~ : Int64, limit~ : Int64)
-  InvalidOption(String)
+  Unsupported(String)
+  Invalid(String)
+  Limit(String)
+  Io(String)
 }
-pub fn ConvertError::code(Self) -> ErrorCode
-pub fn ConvertError::equal(Self, Self) -> Bool
-pub fn ConvertError::exit_code(Self) -> Int32
-pub fn ConvertError::message(Self) -> String
-pub fn ConvertError::not_equal(Self, Self) -> Bool
-pub fn ConvertError::output(Self, &Logger) -> Unit
-pub fn ConvertError::to_repr(Self) -> @debug.Repr
-pub fn ConvertError::to_string(Self) -> String
 pub impl Show for ConvertError
 
 // Types and methods
-type ApiV0_8
-pub async fn ApiV0_8::convert(Self, Input, options? : ConvertOptions) -> Result[Output, ConvertError]
-pub fn ApiV0_8::v1_migration(Self) -> ApiV1Migration
-
-#derive(Eq, @debug.Debug)
-pub struct ApiV1Migration {
-  source_version : String
-  target_version : String
-  stable_package : String
-  breaking_changes_allowed_before_target : Bool
-}
-pub fn ApiV1Migration::equal(Self, Self) -> Bool
-pub fn ApiV1Migration::not_equal(Self, Self) -> Bool
-pub fn ApiV1Migration::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
 pub struct Asset {
-  kind : AssetKind
-  id : String
-  path : String?
-  mime_type : String?
-  source_ref : SourceRef?
-  payload : AssetPayload?
-  attrs : Map[String, String]
+  name : String
+  media_type : String
+  data : Bytes
 }
-pub fn Asset::equal(Self, Self) -> Bool
-pub fn Asset::not_equal(Self, Self) -> Bool
-pub fn Asset::to_repr(Self) -> @debug.Repr
 
-#derive(Eq, @debug.Debug)
-pub(all) enum AssetKind {
-  Image
-  Attachment
-  Link
-  Embedded
-  Unknown
-}
-pub fn AssetKind::equal(Self, Self) -> Bool
-pub fn AssetKind::not_equal(Self, Self) -> Bool
-pub fn AssetKind::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) enum AssetPayload {
-  Bytes(Bytes)
-  Utf8(String)
-  SourcePath(String)
-}
-pub fn AssetPayload::equal(Self, Self) -> Bool
-pub fn AssetPayload::not_equal(Self, Self) -> Bool
-pub fn AssetPayload::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub struct BoundingBox {
-  x0 : Double
-  y0 : Double
-  x1 : Double
-  y1 : Double
-}
-pub fn BoundingBox::equal(Self, Self) -> Bool
-pub fn BoundingBox::not_equal(Self, Self) -> Bool
-pub fn BoundingBox::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub struct Capability {
-  format : String
-  canonical_format : String
-  status : CapabilityStatus
-  input_kinds : Array[InputKind]
-  convert_modes : Array[ConvertMode]
-  output_modes : Array[OutputMode]
-  external_requirements : Array[String]
-}
-pub fn Capability::equal(Self, Self) -> Bool
-pub fn Capability::not_equal(Self, Self) -> Bool
-pub fn Capability::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) enum CapabilityStatus {
-  Stable
-  Experimental
-  ExternalRuntime
-  Unsupported
-}
-pub fn CapabilityStatus::equal(Self, Self) -> Bool
-pub fn CapabilityStatus::not_equal(Self, Self) -> Bool
-pub fn CapabilityStatus::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
+#derive(@json.ToJson)
 pub struct Chunk {
-  id : String
-  kind : String
   text : String
-  heading_path : Array[String]
-  source_refs : Array[SourceRef]
-  asset_refs : Array[String]
-  metadata_json : String
+  start : Int32
+  end : Int32
+  sources : Array[String]
 }
-pub fn Chunk::equal(Self, Self) -> Bool
-pub fn Chunk::not_equal(Self, Self) -> Bool
-pub fn Chunk::to_repr(Self) -> @debug.Repr
 
-#derive(Eq, @debug.Debug)
-pub struct ConversionSummary {
-  detected_format : String
-  convert_mode : ConvertMode
-  output_mode : OutputMode
-  metadata_json : String
-  diagnostics : Array[Diagnostic]
-  assets : Array[Asset]
-  source_map : SourceMap?
-  chunk_count : Int32
-}
-pub fn ConversionSummary::equal(Self, Self) -> Bool
-pub fn ConversionSummary::not_equal(Self, Self) -> Bool
-pub fn ConversionSummary::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) enum ConvertMode {
-  Balanced
-  Accurate
-  Stream
-}
-pub fn ConvertMode::equal(Self, Self) -> Bool
-pub fn ConvertMode::not_equal(Self, Self) -> Bool
-pub fn ConvertMode::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub struct ConvertOptions {
-  mode : ConvertMode
-  output_mode : OutputMode
-  format_hint : String?
-  limits : ResourceLimits
-  rag : RagOptions
-}
-pub fn ConvertOptions::default() -> Self
-pub fn ConvertOptions::equal(Self, Self) -> Bool
-pub fn ConvertOptions::not_equal(Self, Self) -> Bool
-pub fn ConvertOptions::to_repr(Self) -> @debug.Repr
-pub fn ConvertOptions::with_format_hint(Self, String?) -> Self
-pub fn ConvertOptions::with_limits(Self, ResourceLimits) -> Self
-pub fn ConvertOptions::with_mode(Self, ConvertMode) -> Self
-pub fn ConvertOptions::with_output_mode(Self, OutputMode) -> Self
-pub fn ConvertOptions::with_rag(Self, RagOptions) -> Self
-
-#derive(Eq, @debug.Debug)
-pub struct Diagnostic {
-  code : String
-  severity : DiagnosticSeverity
-  message : String
-}
-pub fn Diagnostic::equal(Self, Self) -> Bool
-pub fn Diagnostic::not_equal(Self, Self) -> Bool
-pub fn Diagnostic::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) enum DiagnosticSeverity {
-  Warning
-  Error
-}
-pub fn DiagnosticSeverity::equal(Self, Self) -> Bool
-pub fn DiagnosticSeverity::not_equal(Self, Self) -> Bool
-pub fn DiagnosticSeverity::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) enum ErrorCode {
-  UnsupportedCapability
-  DetectionFailed
-  ParseFailed
-  RenderFailed
-  ResourceLimitExceeded
-  InvalidOption
-}
-pub fn ErrorCode::equal(Self, Self) -> Bool
-pub fn ErrorCode::not_equal(Self, Self) -> Bool
-pub fn ErrorCode::stable_name(Self) -> String
-pub fn ErrorCode::to_repr(Self) -> @debug.Repr
-
-type Input
-pub fn Input::from_async_reader(async (Int64, Int32) -> Result[Bytes, String], size? : Int64, source_name? : String) -> Self
-pub fn Input::from_bytes(Bytes, source_name? : String) -> Self
-pub fn Input::from_path(String) -> Self
-pub fn Input::from_reader((Int64, Int32) -> Result[Bytes, String], size? : Int64, source_name? : String) -> Self
-pub fn Input::from_text(String, source_name? : String) -> Self
-pub fn Input::kind(Self) -> InputKind
-pub fn Input::source_name(Self) -> String
-
-#derive(Eq, @debug.Debug)
-pub(all) enum InputKind {
-  Path
-  Text
-  Bytes
-  Reader
-}
-pub fn InputKind::equal(Self, Self) -> Bool
-pub fn InputKind::not_equal(Self, Self) -> Bool
-pub fn InputKind::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub struct Output {
+pub struct Document {
+  format : String
   content : String
-  detected_format : String
-  convert_mode : ConvertMode
-  output_mode : OutputMode
-  metadata_json : String
-  diagnostics : Array[Diagnostic]
-  provenance : Provenance
+  metadata : Map[String, String]
+  spans : Array[Span]
   assets : Array[Asset]
-  source_map : SourceMap?
-  chunks : Array[Chunk]
+  warnings : Array[String]
 }
-pub fn Output::equal(Self, Self) -> Bool
-pub fn Output::not_equal(Self, Self) -> Bool
-pub fn Output::to_repr(Self) -> @debug.Repr
+pub fn Document::chunks(Self, max_chars? : Int32) -> Array[Chunk] raise ConvertError
+pub async fn Document::with_ocr(Self, async (Int32) -> String, max_output_chars? : Int32) -> Self
+pub async fn Document::with_transcript(Self, async () -> String, max_output_chars? : Int32) -> Self
 
-#derive(Eq, @debug.Debug)
-pub(all) enum OutputMode {
-  Markdown
-  Debug
-  Rag
+pub(all) enum Images {
+  AltText
+  External(String)
+  Inline
 }
-pub fn OutputMode::equal(Self, Self) -> Bool
-pub fn OutputMode::not_equal(Self, Self) -> Bool
-pub fn OutputMode::to_repr(Self) -> @debug.Repr
 
-pub struct OutputSink {
-  write : async (String) -> Result[Unit, String]
-  finish : async () -> Result[Unit, String]
-}
-#alias(new, pending_deprecated)
-pub fn OutputSink::OutputSink(async (String) -> Result[Unit, String], async () -> Result[Unit, String]) -> Self
-
-#derive(Eq, @debug.Debug)
-pub struct Provenance {
-  detected_format : String
-  selected_route : String
-  route_reason : String
-  parser_mode : String
-  fidelity_mode : String
-  output_mode : String
-  execution_profile : String
-  lowering_profile : String
-  render_profile : String
-  route_fidelity_status : String
-  applied_accurate_features : Array[String]
-  strategy_switches : Array[String]
-}
-pub fn Provenance::equal(Self, Self) -> Bool
-pub fn Provenance::not_equal(Self, Self) -> Bool
-pub fn Provenance::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub struct RagOptions {
-  chunk_size : Int32
-  chunk_overlap : Int32
-  preserve_heading_path : Bool
-  preserve_source_ref : Bool
-  split_tables : Bool
-  split_code_blocks : Bool
-}
-pub fn RagOptions::default() -> Self
-pub fn RagOptions::equal(Self, Self) -> Bool
-pub fn RagOptions::not_equal(Self, Self) -> Bool
-pub fn RagOptions::to_repr(Self) -> @debug.Repr
-pub fn RagOptions::with_chunk_overlap(Self, Int32) -> Self
-pub fn RagOptions::with_chunk_size(Self, Int32) -> Self
-pub fn RagOptions::with_preserve_heading_path(Self, Bool) -> Self
-pub fn RagOptions::with_preserve_source_ref(Self, Bool) -> Self
-pub fn RagOptions::with_split_code_blocks(Self, Bool) -> Self
-pub fn RagOptions::with_split_tables(Self, Bool) -> Self
-
-#derive(Eq, @debug.Debug)
-pub struct ResourceLimits {
-  max_rows : Int32
-  max_cols : Int32
-  max_cells : Int32
-  max_line_chars : Int32
-  max_input_bytes : Int64
-  max_asset_bytes : Int64
-  max_total_asset_bytes : Int64
-  max_temporary_bytes : Int64?
-}
-pub fn ResourceLimits::default() -> Self
-pub fn ResourceLimits::equal(Self, Self) -> Bool
-pub fn ResourceLimits::not_equal(Self, Self) -> Bool
-pub fn ResourceLimits::to_repr(Self) -> @debug.Repr
-pub fn ResourceLimits::with_max_asset_bytes(Self, Int64) -> Self
-pub fn ResourceLimits::with_max_cells(Self, Int32) -> Self
-pub fn ResourceLimits::with_max_cols(Self, Int32) -> Self
-pub fn ResourceLimits::with_max_input_bytes(Self, Int64) -> Self
-pub fn ResourceLimits::with_max_line_chars(Self, Int32) -> Self
-pub fn ResourceLimits::with_max_rows(Self, Int32) -> Self
-pub fn ResourceLimits::with_max_temporary_bytes(Self, Int64?) -> Self
-pub fn ResourceLimits::with_max_total_asset_bytes(Self, Int64) -> Self
-
-#derive(Eq, @debug.Debug)
-pub struct SourceMap {
-  document_ref : SourceRef?
-  block_entries : Array[SourceMapEntry]
-  asset_entries : Array[SourceMapEntry]
-}
-pub fn SourceMap::equal(Self, Self) -> Bool
-pub fn SourceMap::not_equal(Self, Self) -> Bool
-pub fn SourceMap::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub struct SourceMapEntry {
-  primary_ref : SourceRef?
-  refs : Array[SourceRef]
-  merged_from : Array[SourceRef]
-  confidence : Int32?
-  relation : String?
-}
-pub fn SourceMapEntry::equal(Self, Self) -> Bool
-pub fn SourceMapEntry::not_equal(Self, Self) -> Bool
-pub fn SourceMapEntry::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub struct SourceRef {
-  file_id : String?
+pub(all) struct Options {
   format : String?
-  page : Int32?
-  bbox : BoundingBox?
-  line_start : Int32?
-  line_end : Int32?
-  byte_start : Int32?
-  byte_end : Int32?
-  time_start : String?
-  time_end : String?
-  xpath : String?
-  json_pointer : String?
-  yaml_path : String?
-  html_path : String?
-  markdown_path : String?
-  container_path : String?
-  entry_path : String?
-  entry_index : Int32?
-  entry_format : String?
-  inner_path : String?
-  sheet : String?
-  cell_range : String?
-  slide : Int32?
-  shape_id : String?
-  relationship_id : String?
-  chapter_href : String?
-  extra : Map[String, String]
+  charset : String?
+  images : Images
+  max_input_bytes : Int32
+  max_expanded_bytes : Int32
+  max_output_chars : Int32
 }
-pub fn SourceRef::equal(Self, Self) -> Bool
-pub fn SourceRef::not_equal(Self, Self) -> Bool
-pub fn SourceRef::to_repr(Self) -> @debug.Repr
+pub fn Options::default() -> Self
+
+#derive(@json.ToJson)
+pub struct Span {
+  start : Int32
+  end : Int32
+  source : String
+}
 
 // Type aliases
 

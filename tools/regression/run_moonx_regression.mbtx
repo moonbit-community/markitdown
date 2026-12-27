@@ -1,6 +1,0 @@
-///|
-fn main raise {
-  fail(
-    "Retired: use run_native_regression.mbtx --binary /absolute/native/executable. See tools/regression/README.md. MoonX package runs are not Native acceptance.",
-  )
-}

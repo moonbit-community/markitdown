@@ -1,9 +1,0 @@
-import {
-  "moonbit-community/flate",
-} for "wbtest"
-
-supported_targets = "native"
-
-options(
-  "preferred-target": "native",
-)

@@ -1,29 +1,51 @@
 import {
-  "moonbitlang/core/debug",
-  "ZSeanYves/markitdown/lib/convert",
-  "ZSeanYves/markitdown/lib/core",
-  "ZSeanYves/markitdown/lib/input",
-  "ZSeanYves/markitdown/internal/parser",
-  "ZSeanYves/markitdown/lib/product",
-  "ZSeanYves/markitdown/lib/rag",
+  "Fyx-9998/mbchardet" @encoding,
+  "Xcsa-ee/moonxls/src/xls",
+  "Xpeng/moonmsg" @msg,
+  "bzdhxj/MoonCCITT" @fax,
+  "justjavac/html",
+  "justjavac/xml",
+  "moonbit-community/toml",
+  "moonbit-community/unicode-data/decomposition",
+  "moonbit-community/yaml",
+  "moonbitlang/core/archive/zip",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/compress/zlib",
+  "moonbitlang/core/encoding/base64",
+  "moonbitlang/core/encoding/csv",
+  "moonbitlang/core/encoding/html" @entities,
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/hash/crc32",
+  "moonbitlang/core/json",
+  "moonbitlang/core/mime",
+  "moonbitlang/core/net/url",
+  "moonbitlang/core/path",
+  "moonbitlang/core/string",
+  "moonbitlang/pdflite" @pdf,
+  "moonbitlang/pdflite/content" @pdfops,
+  "moonbitlang/pdflite/core" @pdfcore,
+  "moonbitlang/pdflite/destination" @pdfdest,
+  "moonbitlang/pdflite/geometry",
+  "moonbitlang/pdflite/reader" @pdfreader,
+  "moonbitlang/pdflite/syntax" @pdfsyntax,
+  "moonbitlang/pdflite/text/cmapdata",
+  "moonbitlang/x/time",
 }
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/archive/zip",
+  "moonbitlang/core/compress/zlib",
   "moonbitlang/core/encoding/utf8",
-  "moonbitlang/x/fs",
-  "ZSeanYves/markitdown/internal/resource_budget" @budget,
-} for "wbtest"
-
-import {
-  "moonbitlang/async",
-  "ZSeanYves/markitdown/internal/readers/zip" @dzip,
-  "moonbitlang/x/fs",
-  "moonbitlang/core/json" @source_json,
 } for "test"
 
 supported_targets = "native"
 
 options(
-  "preferred-target": "native",
+  "allow-experimental-packages": true,
 )

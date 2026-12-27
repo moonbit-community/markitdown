@@ -1,17 +1,1 @@
-# Default owner until the project assigns backup maintainers.
 * @ZSeanYves
-
-# High-risk boundaries receive explicit ownership in addition to the default.
-/lib/core/ @ZSeanYves
-/lib/input/ @ZSeanYves
-/lib/product/ @ZSeanYves
-/lib/convert/ @ZSeanYves
-/internal/parser/ @ZSeanYves
-/internal/pipeline/ @ZSeanYves
-/lib/render/ @ZSeanYves
-/internal/runtime/ @ZSeanYves
-/internal/readers/ @ZSeanYves
-/lib/formats/ @ZSeanYves
-/tools/regression/ @ZSeanYves
-/.github/ @ZSeanYves
-/SECURITY.md @ZSeanYves

@@ -1,7 +1,19 @@
 import {
-  "ZSeanYves/markitdown/internal/cli",
-  "ZSeanYves/markitdown/internal/host",
-  "ZSeanYves/markitdown/internal/runtime/process",
+  "ZSeanYves/markitdown/lib",
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/encoding/hex",
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/mime",
+  "moonbitlang/core/net/url",
+  "moonbitlang/core/path",
+  "moonbitlang/core/string",
 }
 
 pkgtype(kind: "executable")
@@ -9,5 +21,5 @@ pkgtype(kind: "executable")
 supported_targets = "native"
 
 options(
-  "preferred-target": "native",
+  "allow-experimental-packages": true,
 )

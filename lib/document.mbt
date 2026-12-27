@@ -1,0 +1,179 @@
+///|
+/// The rendered document. No files are written by the library.
+pub struct Document {
+  format : String
+  content : String
+  metadata : Map[String, String]
+  spans : Array[Span]
+  assets : Array[Asset]
+  warnings : Array[String]
+}
+
+///|
+/// A half-open UTF-16 range in Document.content, with its input location.
+#derive(ToJson)
+pub struct Span {
+  start : Int32
+  end : Int32
+  source : String
+}
+
+///|
+/// A generated basename and its payload. Untrusted filenames never become paths.
+pub struct Asset {
+  name : String
+  media_type : String
+  data : Bytes
+}
+
+///|
+/// How to render embedded images. External uses a caller-supplied URL prefix
+/// and returns the referenced files in Document.assets.
+pub(all) enum Images {
+  AltText
+  External(String)
+  Inline
+}
+
+///|
+/// Explicit format and charset override detection. Limits apply to the whole
+/// conversion, including nested documents.
+pub(all) struct Options {
+  format : String?
+  charset : String?
+  images : Images
+  max_input_bytes : Int32
+  max_expanded_bytes : Int32
+  max_output_chars : Int32
+}
+
+///|
+pub fn Options::default() -> Options {
+  {
+    format: None,
+    charset: None,
+    images: AltText,
+    max_input_bytes: 128 * 1024 * 1024,
+    max_expanded_bytes: 512 * 1024 * 1024,
+    max_output_chars: 96 * 1024 * 1024,
+  }
+}
+
+///|
+#derive(Debug)
+pub(all) suberror ConvertError {
+  Unsupported(String)
+  Invalid(String)
+  Limit(String)
+  Io(String)
+}
+
+///|
+pub impl Show for ConvertError with fn output(self, logger) {
+  logger.write_string(
+    match self {
+      Unsupported(s) => "Unsupported format: " + s
+      Invalid(s) => "Invalid input: " + s
+      Limit(s) => "Resource limit exceeded: " + s
+      Io(s) => "I/O error: " + s
+    },
+  )
+}
+
+///|
+/// One append-only Markdown buffer across all pages, sheets and archive entries.
+priv struct Writer {
+  options : Options
+  buf : StringBuilder
+  mut length : Int32
+  mut expanded : Int32
+  mut asset_bytes : Int32
+  mut metadata : Map[String, String]
+  spans : Array[Span]
+  assets : Array[Asset]
+  warnings : Array[String]
+  asset_urls : Map[Bytes, String]
+}
+
+///|
+fn Writer::Writer(options : Options) -> Writer raise ConvertError {
+  guard options.max_input_bytes >= 0 &&
+    options.max_expanded_bytes >= 0 &&
+    options.max_output_chars >= 0 &&
+    options.max_output_chars <= 0x1fffffff else {
+    raise Invalid("invalid conversion limits")
+  }
+  {
+    options,
+    buf: StringBuilder(),
+    length: 0,
+    expanded: 0,
+    asset_bytes: 0,
+    metadata: {},
+    spans: [],
+    assets: [],
+    warnings: [],
+    asset_urls: Map([]),
+  }
+}
+
+///|
+fn Writer::charge(self : Writer, bytes : Int32) -> Unit raise ConvertError {
+  guard bytes >= 0 && bytes <= self.options.max_expanded_bytes - self.expanded else {
+    raise Limit("expanded bytes")
+  }
+  self.expanded += bytes
+}
+
+///|
+fn Writer::warn(self : Writer, message : String) -> Unit {
+  if self.warnings.length() < 100 {
+    self.warnings.push(message)
+  }
+}
+
+///|
+fn Writer::mark(
+  self : Writer,
+  start : Int32,
+  source : String,
+  gap~ : Int32 = 2,
+) -> Unit {
+  if self.length > start {
+    let start = if start == 0 { 0 } else { start + gap }
+    self.spans.push({ start, end: self.length, source, })
+  }
+}
+
+///|
+fn Writer::append(self : Writer, s : StringView) -> Unit raise ConvertError {
+  guard s.length() <= self.options.max_output_chars - self.length else {
+    raise Limit("Markdown length")
+  }
+  self.length += s.length()
+  self.buf.write_view(s)
+}
+
+///|
+fn Writer::block(self : Writer, s : StringView) -> Unit raise ConvertError {
+  let s = s.trim(chars="\r\n")
+  if s.is_empty() {
+    return
+  }
+  if self.length > 0 {
+    self.append("\n\n")
+  }
+  self.append(s)
+}
+
+///|
+fn Writer::finish(self : Writer, format : String) -> Document {
+  {
+    format,
+    content: self.buf.to_string(),
+    metadata: self.metadata,
+    spans: self.spans,
+    assets: self.assets,
+    warnings: self.warnings,
+  }
+}

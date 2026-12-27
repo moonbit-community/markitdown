@@ -5,13 +5,6 @@ target/
 .moonagent/
 .tmp/
 .audit/
-.pytest_cache/
-/dist/
-/env/
 markitdown-quality-lab/
-.codex
 .codex/
-__pycache__/
-*.pyc
-*.pyo
 pkg.generated [0-9]*.mbti

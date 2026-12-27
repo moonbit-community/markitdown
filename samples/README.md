@@ -1,37 +1,27 @@
-# Repository Samples
+# Test documents
 
-`samples/fixtures/contracts/` contains small, deterministic fixtures required by
-`moon test` and CLI smoke tests. Their origin and admissibility rules are
-documented in [fixtures/PROVENANCE.md](./fixtures/PROVENANCE.md).
+Run the installed CLI against these documents with the
+[acceptance script](../tools/acceptance.mbtx). It writes to a temporary
+directory. Generated conversions and exported files stay out of the repository.
 
-`samples/showcase/` is the separate, size-bounded demonstration set. It contains
-one substantive real-world example for every core balanced input extension,
-with exact source, hash, license, and derivation records in its
-[manifest](./showcase/MANIFEST.tsv).
+## Synthetic cases
 
-These fixtures test one capability or boundary at a time: normal conversion,
-structured output, assets, malformed input, resource limits, mode rejection,
-and source references. Expected Markdown and asset bytes are checked in only
-when they are part of the local contract.
+`fixtures/` contains project-owned test documents. Put regular inputs under
+`contracts/<format>/`. A sibling `.expected.md` file specifies the Markdown
+when its exact layout matters. Use `rejections/` for documents that cannot be
+safely or meaningfully converted. The PDFs in `ocr/` need optional local OCR.
 
-Large third-party, benchmark, and broad quality corpora do not belong here.
-They live in the repo-root `markitdown-quality-lab/` checkout. The only external
-content admitted to the main repository is the reviewed showcase and its local
-legal evidence.
+Two synthetic PDFs also have originals in `markitdown-quality-lab` at
+`eb80a4a3ccc8ca2fa6b39816789a854ba2c20d2c`, under `external_main_process/pdf/`.
+They are `rag/pdf_metadata_uri_link.pdf` and `markdown/pdf_simple_table_like.pdf`.
 
-After changing local samples, run the MoonBit source checks and the MoonX main
-manifest once a published package coordinate is available:
+## Real documents
 
-```text
-moon test --target native --no-parallelize
-moon test --target wasm --no-parallelize
-moonx tools/regression/run_moonx_regression.mbtx ZSeanYves/markitdown@<exact-version> --suite main
-```
+`showcase/` contains 27 documents and datasets. The
+[manifest](showcase/MANIFEST.tsv) identifies each input, source URL,
+derivation, size, digest and license. The license and provenance files beside
+the inputs apply to those samples. They are excluded from the published module.
 
-Fixture assets must exercise explicit `AssetPayload` ownership and the same
-resource ceilings as production inputs. Broad quality, mutation, coverage, and
-benchmark evidence stays in the pinned quality-lab or ignored `.tmp/` runs; it
-must not be copied into this deterministic contract tree.
-
-Do not update an expected file merely to hide lost text, structure, assets,
-diagnostics, route fidelity, or source references.
+Keep external compatibility suites, performance baselines and private documents
+outside this repository. Do not commit user data or unreviewed third-party
+samples.
