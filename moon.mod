@@ -1,6 +1,6 @@
 name = "ZSeanYves/markitdown"
 
-version = "0.9.0"
+version = "0.10.0"
 
 import {
   "Fyx-9998/mbchardet@0.1.0",
