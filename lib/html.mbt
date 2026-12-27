@@ -2,7 +2,7 @@
 priv struct Html {
   out : Writer
   image : ((String, String) -> String raise ConvertError)?
-  hidden_classes : Set[String]
+  classes : Map[String, Visibility]
   base : @url.Url?
 }
 
@@ -38,7 +38,8 @@ fn html_markdown(
   } else {
     base
   }
-  let hidden_classes : Set[String] = Set([])
+  let classes : Map[String, Visibility] = Map([])
+  let mut order = 0
   for sheet in (doc.all("style") catch { _ => [] }) {
     if sheet.has_attr("media") {
       continue
@@ -52,29 +53,35 @@ fn html_markdown(
         depth += 1
       } else if css[i] == '}' {
         depth = (depth - 1).max(0)
-        if depth == 0 {
-          if css[start:i].split_once("{") is Some((selectors, body)) &&
-            !body.contains("{") &&
-            hidden_style(body.to_owned()) {
-            for selector in selectors.split(",") {
-              let name = selector.trim()
-              if name.has_prefix(".") &&
-                name.length() > 1 &&
-                name[1:]
-                .iter()
-                .all(c => {
-                  c is ('a'..<='z' | 'A'..<='Z' | '0'..<='9' | '-' | '_')
-                }) {
-                hidden_classes.insert(name[1:].to_owned())
+        guard depth == 0 else { continue }
+        let block = css[start:i]
+        start = i + 1
+        guard block.split_once("{") is Some((selectors, body)) &&
+          !body.contains("{") else {
+          continue
+        }
+        order += 1
+        let rule = parse_visibility(body.to_owned(), order)
+        if rule.display is None && rule.visibility is None {
+          continue
+        }
+        for selector in selectors.split(",") {
+          let name = selector.trim()
+          lexmatch name {
+            re"^\.[a-zA-Z0-9_\-]+$" => {
+              let key = name[1:].to_owned()
+              classes[key] = match classes.get(key) {
+                Some(prev) => prev.merge(rule)
+                None => rule
               }
             }
+            _ => ()
           }
-          start = i + 1
         }
       }
     }
   }
-  let html : Html = { out, image, base, hidden_classes, }
+  let html : Html = { out, image, base, classes, }
   // Prefer the page's declared content over site-wide navigation. Preserve
   // the original body when the landmark is missing, hidden or ambiguous.
   if image is None &&
@@ -124,17 +131,74 @@ fn html_tag(el : @html.Element) -> String {
 }
 
 ///|
-fn hidden_style(style : String) -> Bool {
-  for declaration in style.to_lower().split(";") {
-    if declaration.split_once(":") is Some((key, value)) {
-      let v = value.to_owned().replace_all(old="!important", new="").trim()
-      if (key.trim() == "display" && v == "none") ||
-        (key.trim() == "visibility" && v == "hidden") {
-        return true
+priv struct CssProperty {
+  hidden : Bool
+  important : Bool
+  order : Int32
+}
+
+///|
+priv struct Visibility {
+  display : CssProperty?
+  visibility : CssProperty?
+}
+
+///|
+/// Class selectors have equal specificity. Resolve each property independently
+/// in stylesheet order, regardless of the order of names in the class attribute.
+fn cascade(a : CssProperty?, b : CssProperty?) -> CssProperty? {
+  match (a, b) {
+    (None, _) => b
+    (_, None) => a
+    (Some(x), Some(y)) =>
+      if x.important != y.important {
+        if x.important {
+          a
+        } else {
+          b
+        }
+      } else if x.order > y.order {
+        a
+      } else {
+        b
       }
+  }
+}
+
+///|
+fn Visibility::merge(self : Visibility, other : Visibility) -> Visibility {
+  {
+    display: cascade(self.display, other.display),
+    visibility: cascade(self.visibility, other.visibility),
+  }
+}
+
+///|
+fn parse_visibility(style : String, order : Int32) -> Visibility {
+  let mut display = None
+  let mut visibility = None
+  for declaration in style.to_lower().split(";") {
+    guard declaration.split_once(":") is Some((key, value)) else { continue }
+    let prop = key.trim()
+    guard prop == "display" || prop == "visibility" else { continue }
+    let raw = value.trim()
+    let (v, important) = match raw.split_once("!") {
+      Some((v, suffix)) => (v.trim(), suffix.trim() == "important")
+      None => (raw, false)
+    }
+    if prop == "display" {
+      display = cascade(
+        display,
+        Some({ hidden: v == "none", important, order, }),
+      )
+    } else {
+      visibility = cascade(
+        visibility,
+        Some({ hidden: v == "hidden", important, order, }),
+      )
     }
   }
-  false
+  { display, visibility, }
 }
 
 ///|
@@ -142,19 +206,19 @@ fn Html::hidden(self : Html, el : @html.Element) -> Bool {
   if el.has_attr("hidden") || el.get_attr("aria-hidden") == Some("true") {
     return true
   }
-  if el.get_attr("style") is Some(style) {
-    if hidden_style(style) {
-      return true
-    }
-  }
-  if !self.hidden_classes.is_empty() && el.get_attr("class") is Some(names) {
-    for name in names.split(" ") {
-      if self.hidden_classes.contains(name.to_owned()) {
-        return true
+  let mut style : Visibility = { display: None, visibility: None, }
+  if !self.classes.is_empty() && el.get_attr("class") is Some(names) {
+    for name in compact(names).split(" ") {
+      if self.classes.get(name.to_owned()) is Some(rule) {
+        style = style.merge(rule)
       }
     }
   }
-  false
+  if el.get_attr("style") is Some(inline) {
+    style = style.merge(parse_visibility(inline, @int.MAX_VALUE))
+  }
+  style.display is Some({ hidden: true, .. }) ||
+  style.visibility is Some({ hidden: true, .. })
 }
 
 ///|

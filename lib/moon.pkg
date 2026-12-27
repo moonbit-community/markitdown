@@ -19,6 +19,7 @@ import {
   "moonbitlang/core/encoding/percent",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/hash/crc32",
+  "moonbitlang/core/int",
   "moonbitlang/core/json",
   "moonbitlang/core/mime",
   "moonbitlang/core/net/url",
