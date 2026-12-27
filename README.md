@@ -4,9 +4,13 @@ Convert documents to Markdown with one native executable or a MoonBit library.
 The CLI accepts files, standard input, HTTP(S) URLs and directories. Local
 conversion runs on your machine without Python, Office or a web service.
 
-Version 0.9 introduces a new Native API and a single conversion path.
-When upgrading, remove `--mode`, `--accurate` and `--stream` from CLI calls.
-Update library imports and calls using the [library example](#moonbit-library).
+In 0.10, the CLI returns exit code 1 for partially parsed PDFs and keeps the
+available content. For batch imports, select entries with status `ok` in the
+[current manifest](#output-and-images).
+
+If upgrading from a version before 0.9, remove `--mode`, `--accurate` and
+`--stream` from CLI calls. Update library imports and calls using the
+[library example](#moonbit-library).
 
 ## Install
 
