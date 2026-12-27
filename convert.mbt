@@ -129,7 +129,7 @@ async fn save(path : String, data : Bytes) -> Unit {
     raise CliError("cannot allocate a temporary filename")
   }
   let suffix = @hex.encode(random)
-  let tmp = "\{parent}/.markitdown-\{suffix}"
+  let tmp = (parent / Path(".markitdown-\{suffix}")).to_string()
   let file = @fs.create(tmp, allow_existing=false, permission=0o600)
   errdefer @fs.remove(tmp, allow_missing=true)
   {
@@ -152,7 +152,7 @@ async fn safe_target(path : String) -> String {
     @fs.realpath(path)
   } else {
     let parent = @fs.realpath(p.dirname().to_string())
-    "\{parent}/\{p.basename()}"
+    disk_path(parent, p.basename().to_owned())
   }
 }
 
@@ -166,7 +166,7 @@ async fn save_assets(dir : String, assets : Array[@lib.Asset]) -> Unit {
     raise CliError("invalid asset directory \{dir}")
   }
   for a in assets {
-    let path = "\{dir}/\{a.name}"
+    let path = disk_path(dir, a.name)
     if @fs.exists(path) {
       guard @fs.kind(path, follow_symlink=false) is Regular &&
         @fs.file_size(path) == a.data.length().to_int64() &&
@@ -180,8 +180,15 @@ async fn save_assets(dir : String, assets : Array[@lib.Asset]) -> Unit {
 }
 
 ///|
+/// Use the host's path comparisons even when neither output exists yet.
+fn same_path(a : String, b : String) -> Bool raise {
+  @path.Path(a).relative(base=Path(b)).0.is_empty()
+}
+
+///|
 fn check_sidecar(output : String, path : String, assets~ : Bool) -> Unit raise {
-  guard output != path && !(assets && contains_path(output + ".assets", path)) else {
+  guard !same_path(output, path) &&
+    !(assets && contains_path(output + ".assets", path)) else {
     raise CliError("report collides with conversion output: " + path)
   }
 }
@@ -203,21 +210,23 @@ async fn convert_one(
   batch~ : Bool = false,
 ) -> Conversion {
   let input = if source == "-" || is_url(source) {
-    ""
+    None
   } else {
-    @fs.realpath(source)
+    Some(@fs.realpath(source))
   }
   let output = if target == "-" { "-" } else { safe_target(target) }
-  guard input != output else {
+  if input is Some(file) && output != "-" && same_path(file, output) {
     raise CliError("input and output must be different files")
   }
   if provenance is Some(path) {
     guard path != "-" else { raise CliError("provenance needs a filename") }
     let p = safe_target(path)
-    guard p != input else {
+    if input is Some(file) && same_path(file, p) {
       raise CliError("provenance cannot replace the input")
     }
-    check_sidecar(output, p, assets=config.assets)
+    if output != "-" {
+      check_sidecar(output, p, assets=config.assets)
+    }
   }
   let options = if config.assets {
     guard target != "-" else { raise CliError("--assets needs an output file") }

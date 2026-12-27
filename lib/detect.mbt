@@ -46,8 +46,13 @@ pub fn supported_formats() -> Array[String] {
 
 ///|
 fn extension(name : StringView) -> String {
-  let base = name.before("#").unwrap_or(name)
-  let path = base.before("?").unwrap_or(base)
+  // A local name can contain '#' or the Windows extended path prefix.
+  let path = if name.contains("://") {
+    let base = name.before("#").unwrap_or(name)
+    base.before("?").unwrap_or(base)
+  } else {
+    name
+  }
   path.rev_after(".").unwrap_or("").to_lower().to_owned()
 }
 

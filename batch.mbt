@@ -1,6 +1,15 @@
 ///|
-fn contains_path(dir : String, p : String) -> Bool {
-  dir == p || p.has_prefix(dir.trim_end(chars="/").to_owned() + "/")
+/// Manifest entries use '/' on every platform. Resolve them as host paths
+/// only at the filesystem boundary.
+fn disk_path(root : String, rel : String) -> String {
+  (@path.Path(root) / Path(rel)).to_string()
+}
+
+///|
+fn contains_path(dir : String, p : String) -> Bool raise {
+  let rel = @path.Path(p).relative(base=Path(dir))
+  // A path on a different Windows volume stays absolute.
+  !rel.is_absolute() && rel.0 != ".." && !rel.0.has_prefix("..\{@path.sep}")
 }
 
 ///|
@@ -24,7 +33,7 @@ async fn prior_outputs(report : String) -> Map[String, String] {
 
 ///|
 async fn retire_output(dest : String, rel : String, hash : String?) -> String? {
-  let path = dest + "/" + rel
+  let path = disk_path(dest, rel)
   guard hash is Some(expected) &&
     @fs.exists(path) &&
     @fs.kind(path, follow_symlink=false) is Regular &&
@@ -41,7 +50,7 @@ async fn retire_output(dest : String, rel : String, hash : String?) -> String? {
   }
   guard @hex.encode(digest.finish()) == expected else { return None }
   let backup = rel + "." + @hex.encode(random) + ".stale"
-  @fs.rename(path, dest + "/" + backup)
+  @fs.rename(path, disk_path(dest, backup))
   Some(backup)
 }
 
@@ -63,7 +72,7 @@ async fn convert_directory(
   guard !contains_path(root, dest) && !contains_path(dest, root) else {
     raise CliError("batch input and output directories must be disjoint")
   }
-  let report = safe_target(manifest.unwrap_or(dest + "/manifest.json"))
+  let report = safe_target(manifest.unwrap_or(disk_path(dest, "manifest.json")))
   guard !contains_path(root, report) else {
     raise CliError("manifest cannot replace an input")
   }
@@ -74,10 +83,11 @@ async fn convert_directory(
   let mut errors = 0
   let dirs = [""]
   while dirs.pop() is Some(dir) {
-    for name in @fs.readdir(root + "/" + dir, sort=true, include_hidden=false) {
+    for
+      name in @fs.readdir(disk_path(root, dir), sort=true, include_hidden=false) {
       let rel = dir + name
-      let input = root + "/" + rel
-      let output = dest + "/" + rel
+      let input = disk_path(root, rel)
+      let output = disk_path(dest, rel)
       match @fs.kind(input, follow_symlink=false) {
         Directory => {
           @fs.mkdir(output, allow_existing=true)
