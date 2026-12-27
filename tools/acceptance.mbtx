@@ -7,6 +7,7 @@ import {
   "moonbitlang/core/async/socket",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
+  "moonbitlang/core/path",
 }
 ----
 
@@ -172,6 +173,7 @@ async fn paths(exe : String, root : String, dir : String) -> Unit {
   let out = dir + "/with spaces.md"
   let report = dir + "/report.json"
   let image = root + "/docx/docx_image_alt_title_basic.docx"
+  assert_eq(cli(exe, ["-x", "docx", "-"], input=image), cli(exe, [image]))
   let result = cli(exe, [
     image, "--assets", "--provenance-out", report, "-o", out,
   ])
@@ -258,6 +260,78 @@ async fn paths(exe : String, root : String, dir : String) -> Unit {
   ignore(cli(exe, ["batch", "--assets", source, dest, existing], code=1))
   assert_eq(@fs.read_text(existing), "existing image")
   println("Checked file, pipe, asset, provenance, chunk and batch output")
+}
+
+///|
+async fn host_paths(exe : String, dir : String) -> Unit {
+  let source = dir + "/资料 🌙"
+  let dest = source + "-out"
+  let sub = source + "/notes"
+  @fs.mkdir(sub, recursive=true)
+  let name = "订单 #1.md"
+  @fs.write_text(sub + "/" + name, "第一行\r\n\r\n第二行\r\n")
+  let doc = @fs.realpath(sub + "/" + name)
+  let out = dir + "/结果 文档.md"
+  @fs.write_text(out, "previous")
+  ignore(cli(exe, [doc, out + @path.sep.to_string()], code=1))
+  assert_eq(@fs.read_text(out), "previous")
+  ignore(cli(exe, [doc, "-o", out]))
+  let content = @fs.read_text(out)
+  assert_true(content.contains("第一行") && content.contains("第二行"))
+  assert_false(content.contains("previous"))
+  let pipeline = @process.Cmd(exe, [doc])
+    .pipe(Cmd(exe, ["-x", "md", "-"]))
+    .run(stdout=Collect)
+  assert_eq(pipeline.stdout_text().trim_end(), content.trim_end())
+  // A parent of the input directory cannot be a batch destination.
+  ignore(cli(exe, ["batch", sub, source], code=1, diagnostic="disjoint"))
+  ignore(
+    cli(
+      exe,
+      ["batch", source, dest, sub + "/report.json"],
+      code=1,
+      diagnostic="manifest cannot replace",
+    ),
+  )
+  ignore(cli(exe, ["batch", source, dest]))
+  let rel = "notes/" + name
+  guard @json.parse(@fs.read_text(dest + "/manifest.json"))
+    is {
+      "files": [
+        {
+          "input": String(src),
+          "output": String(dst),
+          "format": "markdown",
+          ..
+        },
+      ],
+      ..
+    } else {
+    fail("expected one nested Markdown result")
+  }
+  assert_eq(src, rel)
+  assert_eq(dst, rel + ".md")
+  assert_eq(@fs.read_text(dest + "/" + dst), content)
+  let existing = @fs.realpath(dest + "/" + dst)
+  ignore(
+    cli(exe, ["batch", source, dest, existing], code=1, diagnostic="collides"),
+  )
+  assert_eq(@fs.read_text(existing), content)
+  if @path.sep == '\\' {
+    // Neither name exists yet, so realpath cannot resolve the alias.
+    ignore(
+      cli(
+        exe,
+        [doc, dir + "/Report.md", "--provenance-out", dir + "/REPORT.MD"],
+        code=1,
+        diagnostic="collides",
+      ),
+    )
+    assert_false(@fs.exists(dir + "/Report.md"))
+  }
+  println(
+    "Checked native paths, Unicode, overwrite, disjoint directories and manifest aliases",
+  )
 }
 
 ///|
@@ -352,6 +426,7 @@ fn main {
     .to_owned()
   assert_eq(cli(bin, ["--version"]).trim().to_owned(), "markitdown " + version)
   paths(bin, samples + "/fixtures/contracts", dir)
+  host_paths(bin, dir)
   web(bin)
   fixtures(bin, samples + "/fixtures")
   showcase(bin, samples + "/showcase")

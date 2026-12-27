@@ -23,13 +23,15 @@ async test "local image access is explicit and confined to the source directory"
   let input = dir + "/input"
   @fs.mkdir(input)
   let data = b"GIF89a\x01\x00\x01\x00\x00\x00\x00"
-  @fs.write_binary(dir + "/private.gif", data)
-  @fs.symlink(target=dir + "/private.gif", input + "/link.gif")
+  let outside = dir + "/input-private"
+  @fs.mkdir(outside)
+  @fs.write_binary(outside + "/private.gif", data)
+  @fs.symlink(target=outside, input + "/link")
   @fs.write_binary(input + "/a b.gif", data)
   let file = input + "/note.md"
   let markdown =
     #|![a](a%20b.gif) ![b](a%20b.gif)
-    #|![outside](../private.gif) ![link](link.gif) ![remote](https://example.org/pic.gif)
+    #|![outside](../input-private/private.gif) ![link](link/private.gif) ![remote](https://example.org/pic.gif)
     #|`![example](a%20b.gif)`
     #|```
     #|![example](a%20b.gif)
@@ -47,7 +49,7 @@ async test "local image access is explicit and confined to the source directory"
   )
   assert_true(
     doc.content.contains(
-      "![outside](../private.gif) ![link](link.gif) ![remote](https://example.org/pic.gif)",
+      "![outside](../input-private/private.gif) ![link](link/private.gif) ![remote](https://example.org/pic.gif)",
     ),
   )
   inspect(doc.content.split("![example](a%20b.gif)").count(), content="3")

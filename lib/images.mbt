@@ -77,8 +77,10 @@ async fn read_image(
   guard aliases.get(extension(rel)) is Some(kind) && is_image(kind) else {
     return None
   }
-  let file = @fs.realpath(root + "/" + rel) catch { _ => return None }
-  guard file.has_prefix(root + "/") &&
+  let file = @fs.realpath((@path.Path(root) / Path(rel)).to_string()) catch {
+    _ => return None
+  }
+  guard file.has_prefix(root) &&
     (@fs.kind(file) catch { _ => return None }) is Regular else {
     return None
   }
@@ -109,7 +111,11 @@ async fn local_images(
     return doc
   }
   let input = @fs.realpath(path) catch { e => raise Io("\{e}") }
-  let dir = @path.Path(input).dirname().to_string()
+  // Compare canonical paths with the directory separator included so a
+  // sibling with the same prefix cannot supply images through a symlink.
+  let sep = @path.sep.to_string()
+  let parent = @path.Path(input).dirname().to_string()
+  let dir = if parent.has_suffix(sep) { parent } else { parent + sep }
   let out = Writer(options)
   out.assets.append(doc.assets)
   out.warnings.append(doc.warnings)

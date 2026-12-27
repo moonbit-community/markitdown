@@ -16,7 +16,7 @@ async fn transcribe(source : String, model : String) -> String {
   // A private text file also keeps tool progress out of the document.
   let dir = @fs.tmpdir(prefix="markitdown")
   defer @fs.remove(dir, recursive=true)
-  let path = dir + "/speech"
+  let path = disk_path(dir, "speech")
   let speech = @process.Cmd("whisper-cli", [
     "--model", model, "--language", "auto", "--no-prints", "--output-txt", "--output-file",
     path, "-",
