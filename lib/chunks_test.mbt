@@ -48,3 +48,17 @@ test "long tables report contiguous logical records even across embedded newline
     assert_false(chunk.sources.is_empty())
   }
 }
+
+///|
+test "source ranges identify JSON rows and long rendered sections" {
+  let data = @lib.convert_text("[{\"id\":1},{\"id\":2}]", name="array.json")
+  assert_eq(data.spans[0].source, "json table rows 1-2")
+  let doc = @lib.convert_text(
+    "<h1>Intro</h1><p>" + "Long ".repeat(90) + "</p><h2>End</h2><p>Next</p>",
+    name="page.html",
+  )
+  assert_eq(doc.spans.length(), 2)
+  assert_true(doc.spans[0].source.contains("[Intro]"))
+  assert_true(doc.spans[1].source.contains("[End]"))
+  assert_eq(doc.spans[0].end, doc.spans[1].start)
+}

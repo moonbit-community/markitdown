@@ -227,3 +227,15 @@ async test "OCR supplements sparse illustrated pages but leaves ordinary short t
   assert_eq(result.metadata["ocr_pages"], "1")
   assert_false(result.metadata.contains("sparse_text_pages"))
 }
+
+///|
+test "ordinary numbered steps do not become section headings" {
+  let ops =
+    #|BT /F 10 Tf
+    #|1 0 0 1 12 170 Tm (Instructions for the next experiment:) Tj
+    #|1 0 0 1 12 130 Tm (1. Label the sample) Tj
+    #|1 0 0 1 12 114 Tm (2. Measure the sample) Tj ET
+  let doc = @lib.convert_bytes(text_page(ops))
+  assert_false(doc.content.contains("# 1. Label"))
+  assert_true(doc.content.contains("2. Measure"))
+}

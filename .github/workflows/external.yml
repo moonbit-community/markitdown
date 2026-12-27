@@ -37,10 +37,11 @@ jobs:
           moon update
           moon install ./ --bin "$RUNNER_TEMP/bin"
       - name: Check out the corpus and runner
+        id: lab
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ZSeanYves/markitdown-quality-lab
-          ref: 9cf4aecc9fb6414ca49aad40dd88e7b7ce5a8aa1
+          ref: db5afdc2a59b3c116e78c8b288b224f67e0589e4
           path: markitdown-quality-lab
           persist-credentials: false
       - name: Record revisions and toolchain
@@ -74,7 +75,7 @@ jobs:
           moon check --target native --warn-list +73 --deny-warn run.mbtx
           moon run --target native --release run.mbtx -- "$SUITE" "$RUNNER_TEMP/bin/markitdown" ${REFERENCE:+"$REFERENCE"} | tee reports/summary.txt
       - name: Score the independent PDF benchmark
-        if: inputs.suite == 'pdf' || inputs.suite == 'all'
+        if: ${{ !cancelled() && steps.lab.outcome == 'success' && (inputs.suite == 'pdf' || inputs.suite == 'all') }}
         working-directory: markitdown-quality-lab
         run: |
           moon fmt --check pdf.mbtx

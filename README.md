@@ -59,7 +59,8 @@ markitdown batch --assets ./incoming ./converted
   `--rag` returns chunks in reading order. Ranges are half-open UTF-16 offsets
   into the Markdown string. Concatenating chunk text restores that string.
   Labels identify pages, sheets and other document parts where available.
-  Fallback labels reference rendered Markdown lines or CSV/TSV records.
+  Fallback labels reference rendered sections and Markdown lines, CSV/TSV
+  records or rows in a JSON table.
 - Common Word and PowerPoint equations become inline or display math.
   Fractions, roots, scripts and matrices retain their structure. Complex
   layout, accents and font styling may be simplified. Spreadsheet formulas

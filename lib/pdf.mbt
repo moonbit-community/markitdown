@@ -130,7 +130,8 @@ fn pdf_heading(
     (
       !numbered ||
       line.cells[1].all(c => c.is_ascii_digit()) ||
-      line.cells[0].length() > 9
+      line.cells[0].length() > 9 ||
+      (line.columns[1] - line.ends[0] > 6 * line.em && !line.bold)
     ) {
     return false
   }
@@ -143,6 +144,14 @@ fn pdf_heading(
   let caps = text.length() >= 5 &&
     text.iter().any(c => c is ('A'..<='Z')) &&
     !text.iter().any(c => c is ('a'..<='z'))
+  // A plain ordinal followed by another closely spaced line usually
+  // starts a list item or a footnote. Keep styled section numbers.
+  if numbered && !line.bold && !large && !caps && after < 1.8 * line.em {
+    lexmatch text[:] {
+      re"^[0-9]+\. .*$" => return false
+      _ => ()
+    }
+  }
   if line.bold && (numbered || caps || (separate && !line.margin)) {
     return true
   }

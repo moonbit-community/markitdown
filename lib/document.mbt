@@ -172,22 +172,54 @@ fn Writer::block(self : Writer, s : StringView) -> Unit raise ConvertError {
 /// span count by grouping short lines instead of allocating per cell or line.
 fn output_spans(content : String, format : String) -> Array[Span] {
   let spans = []
-  let rows = format is ("csv" | "tsv")
+  let delimiter = format is ("csv" | "tsv")
+  let table = format is ("json" | "jsonl") &&
+    content.has_prefix("| ") &&
+    !content.contains("\n\n")
+  let skip = if delimiter { 1 } else if table { 2 } else { 0 }
+  let unit = if delimiter {
+    "records"
+  } else if table {
+    "table rows"
+  } else {
+    "Markdown lines"
+  }
+  let mut section = ""
   let mut start = 0
   let mut first = 1
   let mut line = 0
   let mut end = 0
+  fn flush() {
+    let last = line - skip
+    spans.push({
+      start,
+      end,
+      source: "\{format}\{section} \{unit} \{first}-\{last}",
+    })
+    start = end
+    first = last + 1
+  }
   for part in content.split("\n") {
+    if skip == 0 &&
+      part.has_prefix("#") &&
+      part.length() <= 100 &&
+      part.split_once(" ") is Some((marks, title)) &&
+      marks.length() <= 6 &&
+      marks.trim(chars="#").is_empty() &&
+      !title.is_empty() {
+      if end - start >= 256 {
+        flush()
+      }
+      // Keep short adjacent sections together without assigning one
+      // section's title to another section's text.
+      section = if start == end { " [" + title.to_owned() + "]" } else { "" }
+    }
     line += 1
     end = (end + part.length() + 1).min(content.length())
     if end > start &&
       (end == content.length() || end - start >= 1024) &&
-      !(rows && line == 1) {
-      let last = if rows { line - 1 } else { line }
-      let unit = if rows { "records" } else { "Markdown lines" }
-      spans.push({ start, end, source: "\{format} \{unit} \{first}-\{last}", })
-      start = end
-      first = last + 1
+      line > skip {
+      flush()
     }
   }
   spans
