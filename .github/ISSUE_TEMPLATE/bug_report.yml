@@ -40,6 +40,7 @@ body:
       options:
         - Linux x86_64 native
         - macOS arm64 native
+        - Windows x86_64 native
         - Other
     validations:
       required: true

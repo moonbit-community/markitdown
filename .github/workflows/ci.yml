@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      registry:
+        description: Verify the latest Mooncakes install
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,9 +28,6 @@ jobs:
     name: MoonBit core (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
-    defaults:
-      run:
-        shell: bash
     strategy:
       fail-fast: false
       matrix:
@@ -40,6 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - name: Verify runner architecture
+        shell: bash
         run: test "$RUNNER_ARCH" = "${{ matrix.arch }}"
       - name: Install pinned MoonBit on Unix
         if: runner.os != 'Windows'
@@ -54,12 +57,22 @@ jobs:
           Invoke-WebRequest https://cli.moonbitlang.com/install/powershell.ps1 -OutFile $installer
           & $installer
           Join-Path $HOME '.moon/bin' >> $env:GITHUB_PATH
-      - name: Record toolchain
-        run: moon version --all
-      - name: Verify Moon version
-        run: moon version --all | grep -F "moon $MOONBIT_VERSION ("
-      - name: Verify compiler version
-        run: moon version --all | grep -F "moonc $MOONBIT_EXPECTED_MOONC ("
+      - name: Verify toolchain
+        shell: bash
+        run: |
+          versions=$(moon version --all)
+          echo "$versions"
+          grep -F "moon $MOONBIT_VERSION (" <<< "$versions"
+          grep -F "moonc $MOONBIT_EXPECTED_MOONC (" <<< "$versions"
+      - name: Install the latest CLI from Mooncakes outside the checkout
+        if: inputs.registry
+        working-directory: ${{ runner.temp }}
+        run: moon install ZSeanYves/markitdown
+      - name: Verify the published CLI and standalone library
+        if: inputs.registry
+        run: |
+          markitdown --version
+          moon run --target native tools/acceptance.mbtx -- "$HOME/.moon/bin/markitdown${{ matrix.exe }}" samples --registry
       - name: Resolve exact dependencies
         run: moon update
       - name: Check Native without warnings
@@ -67,6 +80,7 @@ jobs:
       - name: Generate Native interfaces
         run: moon info
       - name: Verify formatting
+        shell: bash
         run: |
           moon fmt --check
           moon fmt --check tools/acceptance.mbtx
@@ -83,6 +97,8 @@ jobs:
       - name: Native release build
         run: moon build --target native --release .
       - name: Install CLI into a clean directory
-        run: moon install ./ --bin "$RUNNER_TEMP/bin"
+        if: ${{ !inputs.registry }}
+        run: moon install ./ --bin "${{ runner.temp }}/bin"
       - name: Test installed CLI, real documents and standalone consumer
-        run: moon run --target native tools/acceptance.mbtx -- "$RUNNER_TEMP/bin/markitdown${{ matrix.exe }}" samples
+        if: ${{ !inputs.registry }}
+        run: moon run --target native tools/acceptance.mbtx -- "${{ runner.temp }}/bin/markitdown${{ matrix.exe }}" samples

@@ -142,7 +142,12 @@ async fn save(path : String, data : Bytes) -> Unit {
 ///|
 async fn safe_target(path : String) -> String {
   let p = @path.Path(path)
-  guard !p.basename().is_empty() && p.basename() != "." && p.basename() != ".." else {
+  let name = p.basename()
+  guard !path.has_suffix("/") &&
+    !path.has_suffix(@path.sep.to_string()) &&
+    !name.is_empty() &&
+    name != "." &&
+    name != ".." else {
     raise CliError("expected an output filename")
   }
   if @fs.exists(path) {
@@ -152,15 +157,12 @@ async fn safe_target(path : String) -> String {
     @fs.realpath(path)
   } else {
     let parent = @fs.realpath(p.dirname().to_string())
-    disk_path(parent, p.basename().to_owned())
+    disk_path(parent, name.to_owned())
   }
 }
 
 ///|
 async fn save_assets(dir : String, assets : Array[@lib.Asset]) -> Unit {
-  if assets.is_empty() {
-    return
-  }
   @fs.mkdir(dir, allow_existing=true)
   guard @fs.kind(dir, follow_symlink=false) is Directory else {
     raise CliError("invalid asset directory \{dir}")
@@ -214,23 +216,28 @@ async fn convert_one(
   } else {
     Some(@fs.realpath(source))
   }
-  let output = if target == "-" { "-" } else { safe_target(target) }
-  if input is Some(file) && output != "-" && same_path(file, output) {
+  let output = if target == "-" { None } else { Some(safe_target(target)) }
+  if input is Some(src) && output is Some(dst) && same_path(src, dst) {
     raise CliError("input and output must be different files")
   }
-  if provenance is Some(path) {
+  let report = if provenance is Some(path) {
     guard path != "-" else { raise CliError("provenance needs a filename") }
     let p = safe_target(path)
     if input is Some(file) && same_path(file, p) {
       raise CliError("provenance cannot replace the input")
     }
-    if output != "-" {
-      check_sidecar(output, p, assets=config.assets)
+    if output is Some(dst) {
+      check_sidecar(dst, p, assets=config.assets)
     }
+    Some(p)
+  } else {
+    None
   }
   let options = if config.assets {
-    guard target != "-" else { raise CliError("--assets needs an output file") }
-    let name = @percent.encode(@path.Path(target).basename())
+    guard output is Some(dst) else {
+      raise CliError("--assets needs an output file")
+    }
+    let name = @percent.encode(@path.Path(dst).basename())
     { ..config.options, images: External(name + ".assets"), }
   } else {
     config.options
@@ -254,25 +261,27 @@ async fn convert_one(
     )
   }
   let text = render(doc, config.output)
-  save_assets(target + ".assets", doc.assets)
-  if provenance is Some(path) {
+  if output is Some(dst) && !doc.assets.is_empty() {
+    save_assets(dst + ".assets", doc.assets)
+  }
+  if report is Some(path) {
     save(
       path,
       @utf8.encode(Json::object(metadata(doc)).stringify(indent=2) + "\n"),
     )
   }
   let mut digest = ""
-  if target == "-" {
-    @stdio.stdout.text.write(text)
-    if !text.is_empty() && !text.has_suffix("\n") {
-      @stdio.stdout.text.write("\n")
-    }
-  } else {
+  if output is Some(dst) {
     let bytes = @utf8.encode(text)
     if batch {
       digest = @hex.encode(@sha256.sum256(bytes))
     }
-    save(target, bytes)
+    save(dst, bytes)
+  } else {
+    @stdio.stdout.text.write(text)
+    if !text.is_empty() && !text.has_suffix("\n") {
+      @stdio.stdout.text.write("\n")
+    }
   }
   { format: doc.format, status: status(doc), warnings: doc.warnings, digest, }
 }

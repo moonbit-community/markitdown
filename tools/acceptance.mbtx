@@ -173,6 +173,7 @@ async fn paths(exe : String, root : String, dir : String) -> Unit {
   let out = dir + "/with spaces.md"
   let report = dir + "/report.json"
   let image = root + "/docx/docx_image_alt_title_basic.docx"
+  assert_eq(cli(exe, ["-x", "docx", "-"], input=image), cli(exe, [image]))
   let result = cli(exe, [
     image, "--assets", "--provenance-out", report, "-o", out,
   ])
@@ -272,10 +273,16 @@ async fn host_paths(exe : String, dir : String) -> Unit {
   let doc = @fs.realpath(sub + "/" + name)
   let out = dir + "/结果 文档.md"
   @fs.write_text(out, "previous")
+  ignore(cli(exe, [doc, out + @path.sep.to_string()], code=1))
+  assert_eq(@fs.read_text(out), "previous")
   ignore(cli(exe, [doc, "-o", out]))
   let content = @fs.read_text(out)
   assert_true(content.contains("第一行") && content.contains("第二行"))
   assert_false(content.contains("previous"))
+  let pipeline = @process.Cmd(exe, [doc])
+    .pipe(Cmd(exe, ["-x", "md", "-"]))
+    .run(stdout=Collect)
+  assert_eq(pipeline.stdout_text().trim_end(), content.trim_end())
   // A parent of the input directory cannot be a batch destination.
   ignore(cli(exe, ["batch", sub, source], code=1, diagnostic="disjoint"))
   ignore(

@@ -4,7 +4,7 @@ Convert documents to Markdown with one native executable or a MoonBit library.
 The CLI accepts files, standard input, HTTP(S) URLs and directories. Local
 conversion runs on your machine without Python, Office or a web service.
 
-In 0.10, the CLI returns exit code 1 for partially parsed PDFs and keeps the
+Since 0.10, the CLI returns exit code 1 for partially parsed PDFs and keeps the
 available content. For batch imports, select entries with status `ok` in the
 [current manifest](#output-and-images).
 
@@ -14,16 +14,27 @@ If upgrading from a version before 0.9, remove `--mode`, `--accurate` and
 
 ## Install
 
-Install a [MoonBit toolchain](https://www.moonbitlang.com/download/) with a
-native C compiler. The tested platforms are Linux x86-64 and macOS arm64.
+The supported platforms are Windows x86-64, Linux x86-64 and macOS arm64.
+Install the [MoonBit toolchain](https://www.moonbitlang.com/download/) and
+a native C compiler. On Windows you can use Visual Studio Build Tools with
+the **Desktop development with C++** workload.
 
 ```sh
 moon update
 moon install ZSeanYves/markitdown
+markitdown --version
 markitdown report.docx -o report.md
 markitdown slides.pptx slides.md --assets
 markitdown https://example.org/
 cat records.csv | markitdown
+```
+
+In PowerShell, quote paths with spaces. Use `-o` to write UTF-8 Markdown
+directly, independent of the shell's redirection encoding.
+
+```powershell
+markitdown '.\季度 报告.docx' -o '.\报告.md' --assets
+markitdown batch '.\待转换' '.\转换结果'
 ```
 
 Omit the destination to print Markdown. Diagnostics go to stderr. A single
@@ -79,7 +90,8 @@ markitdown batch --assets ./incoming ./converted
   directly. Links in documents never trigger network requests.
 - Batch conversion uses separate input and output directories, skips hidden
   files and symbolic links, and preserves subdirectories. `report.pdf` becomes
-  `report.pdf.md`. The manifest records per-file status, warnings and output
+  `report.pdf.md`. Relative paths in the manifest and Markdown links use
+  `/` on all platforms. The manifest records per-file status, warnings and output
   digests. On failure an unchanged prior result matching the last manifest
   moves to a recoverable `.stale` file. Files without a matching digest stay
   in place. Consume `ok` entries in the current manifest.
@@ -124,7 +136,7 @@ encrypted files or generate image descriptions.
 ## MoonBit library
 
 ```sh
-moon add ZSeanYves/markitdown@0.10.0
+moon add ZSeanYves/markitdown@0.11.0
 ```
 
 Use `preferred_target = "native"` in `moon.mod` and add the following to `moon.pkg`.
@@ -178,9 +190,15 @@ moon install ./ --bin _build/bin
 moon run --target native tools/acceptance.mbtx -- _build/bin/markitdown samples
 ```
 
-Pushes and pull requests use the checked-in fixtures and showcase documents.
+On Windows, pass `_build/bin/markitdown.exe` to the acceptance script.
+Pushes and pull requests run the same checks on all three platforms using
+the checked-in fixtures and showcase documents.
 See their
 [provenance and licenses](https://github.com/moonbit-community/markitdown/blob/main/samples/README.md).
+
+After publishing, run [Native CI](https://github.com/moonbit-community/markitdown/actions/workflows/ci.yml)
+with **Verify the latest Mooncakes install** enabled to test the default
+`moon install` command and the published library on all three platforms.
 
 For additional checks, open [External validation](https://github.com/moonbit-community/markitdown/actions/workflows/external.yml)
 and select **Run workflow**. Only this manual workflow fetches the pinned
