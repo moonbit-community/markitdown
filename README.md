@@ -120,7 +120,7 @@ encrypted files or generate image descriptions.
 ## MoonBit library
 
 ```sh
-moon add ZSeanYves/markitdown@0.9.0
+moon add ZSeanYves/markitdown@0.10.0
 ```
 
 Use `preferred_target = "native"` in `moon.mod` and add the following to `moon.pkg`.
