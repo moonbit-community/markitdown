@@ -239,3 +239,16 @@ test "ordinary numbered steps do not become section headings" {
   assert_false(doc.content.contains("# 1. Label"))
   assert_true(doc.content.contains("2. Measure"))
 }
+
+///|
+test "marked object placeholders do not break page-number filtering" {
+  let ops =
+    #|BT /F 10 Tf
+    #|1 0 0 1 20 190 Tm /Span << /ActualText <FEFFFFFC> >> BDC (x) Tj EMC (1/4) Tj
+    #|1 0 0 1 20 165 Tm /Span << /ActualText <FEFF7B2C4E007AE0002069828FF0> >> BDC (Title) Tj EMC
+    #|1 0 0 1 20 125 Tm /Span << /ActualText <FEFF6B6365873002> >> BDC (Body) Tj EMC ET
+  inspect(
+    @lib.convert_bytes(text_page(ops)).content,
+    content="## 第一章 概述\n\n正文。",
+  )
+}

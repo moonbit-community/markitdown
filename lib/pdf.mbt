@@ -106,7 +106,13 @@ fn pdf_heading(
   text : String,
 ) -> Bool {
   let line = lines[i]
-  if text.to_lower() is ("table of contents" | "contents") {
+  lexmatch text[:] {
+    re"^第[一二三四五六七八九十百千零〇两0-9]+[章节節篇卷] .{1,60}$" =>
+      return true
+    re"^[0-9]+(\.[0-9]+)+ +[一-龥].{0,40}$" => return !text.has_suffix("。")
+    _ => ()
+  }
+  if text.to_lower() is ("table of contents" | "contents" | "目录" | "目錄") {
     return true
   }
   guard line.cells.length() <= 2 &&
@@ -135,7 +141,8 @@ fn pdf_heading(
     ) {
     return false
   }
-  if text.has_suffix(".") && !large {
+  if (text.has_suffix(".") || text.has_suffix("。") || text.has_suffix("，")) &&
+    !large {
     return false
   }
   let before = if i > 0 { lines[i - 1].y - line.y } else { 1000.0 }
@@ -170,6 +177,7 @@ fn pdf_heading(
     return true
   }
   i == 0 &&
+  lines.length() > 2 &&
   !line.margin &&
   text.length() >= 5 &&
   text.length() < 65 &&

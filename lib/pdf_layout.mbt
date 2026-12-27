@@ -392,7 +392,8 @@ fn PageText::collect(
         if actual_depth == 0 &&
           pdf_field(doc, dict, b"/ActualText") is PdfString(bytes) {
           actual_depth = marked_depth
-          actual = pdf_string(bytes)
+          // An object placeholder can sit beside the actual page number.
+          actual = pdf_string(bytes).replace_all(old="\ufffc", new="")
         }
       }
       Op_EMC => {
