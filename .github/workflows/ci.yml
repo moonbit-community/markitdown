@@ -23,6 +23,9 @@ jobs:
     name: MoonBit core (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
@@ -31,14 +34,26 @@ jobs:
             arch: X64
           - os: macos-15
             arch: ARM64
+          - os: windows-2025
+            arch: X64
+            exe: .exe
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - name: Verify runner architecture
         run: test "$RUNNER_ARCH" = "${{ matrix.arch }}"
-      - name: Install pinned MoonBit
-        run: curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_INSTALL_VERSION"
-      - name: Add MoonBit to PATH
-        run: echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install pinned MoonBit on Unix
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_INSTALL_VERSION"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install pinned MoonBit on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'moonbit.ps1'
+          Invoke-WebRequest https://cli.moonbitlang.com/install/powershell.ps1 -OutFile $installer
+          & $installer
+          Join-Path $HOME '.moon/bin' >> $env:GITHUB_PATH
       - name: Record toolchain
         run: moon version --all
       - name: Verify Moon version
@@ -70,4 +85,4 @@ jobs:
       - name: Install CLI into a clean directory
         run: moon install ./ --bin "$RUNNER_TEMP/bin"
       - name: Test installed CLI, real documents and standalone consumer
-        run: moon run --target native tools/acceptance.mbtx -- "$RUNNER_TEMP/bin/markitdown" samples
+        run: moon run --target native tools/acceptance.mbtx -- "$RUNNER_TEMP/bin/markitdown${{ matrix.exe }}" samples
